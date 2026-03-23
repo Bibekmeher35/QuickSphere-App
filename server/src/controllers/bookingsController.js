@@ -1,0 +1,100 @@
+const Booking = require('../models/Booking');
+const Service = require('../models/Service');
+const Provider = require('../models/Provider');
+
+async function createBooking(req, res) {
+  try {
+    const userId = req.user?.sub;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const { serviceId, providerId, scheduledAt } = req.body || {};
+    if (!serviceId || !providerId || !scheduledAt) {
+      return res.status(400).json({ error: 'serviceId, providerId, scheduledAt are required' });
+    }
+
+    const scheduledDate = new Date(String(scheduledAt));
+    if (Number.isNaN(scheduledDate.getTime())) {
+      return res.status(400).json({ error: 'Invalid scheduledAt' });
+    }
+
+    const [service, provider] = await Promise.all([Service.findById(serviceId), Provider.findById(providerId)]);
+    if (!service) return res.status(404).json({ error: 'Service not found' });
+    if (!provider) return res.status(404).json({ error: 'Provider not found' });
+
+    // MVP validation: provider should advertise the service category.
+    if (!provider.skills.includes(service.category)) {
+      return res.status(400).json({ error: 'Provider cannot perform this service category' });
+    }
+
+    const price = service.basePrice;
+
+    const booking = await Booking.create({
+      userId,
+      providerId,
+      serviceId,
+      scheduledAt: scheduledDate,
+      price,
+      status: 'Pending',
+      timeline: [{ status: 'Pending', at: new Date() }],
+    });
+
+    // Auto progression: Pending -> Confirmed (immediately), then -> Completed shortly after.
+    await Booking.findByIdAndUpdate(
+      booking._id,
+      {
+        $set: { status: 'Confirmed' },
+        $push: { timeline: { status: 'Confirmed', at: new Date() } },
+      },
+      { new: true }
+    );
+
+    // Complete after a short delay to show progress in the UI.
+    setTimeout(async () => {
+      await Booking.findOneAndUpdate(
+        { _id: booking._id, status: { $in: ['Confirmed'] } },
+        {
+          $set: { status: 'Completed' },
+          $push: { timeline: { status: 'Completed', at: new Date() } },
+        }
+      );
+    }, 2000);
+
+    const updated = await Booking.findById(booking._id).lean();
+    return res.status(201).json({ booking: updated });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to create booking' });
+  }
+}
+
+async function listMyBookings(req, res) {
+  const userId = req.user?.sub;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const bookings = await Booking.find({ userId })
+    .sort({ createdAt: -1 })
+    .populate('providerId', 'name locationText skills ratingAvg ratingCount')
+    .populate('serviceId', 'name category basePrice');
+
+  return res.json({ bookings });
+}
+
+async function getBookingById(req, res) {
+  const userId = req.user?.sub;
+  if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+  const booking = await Booking.findById(req.params.id)
+    .populate('providerId', 'name locationText skills ratingAvg ratingCount')
+    .populate('serviceId', 'name category basePrice');
+
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  if (String(booking.userId) !== String(userId)) return res.status(403).json({ error: 'Forbidden' });
+
+  return res.json({ booking });
+}
+
+module.exports = {
+  createBooking,
+  listMyBookings,
+  getBookingById,
+};
+
