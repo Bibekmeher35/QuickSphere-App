@@ -1,3 +1,4 @@
+<<<<<<< HEAD
 # Local Service Booking App (Customer-Only MVP)
 
 This MVP includes:
@@ -27,3 +28,7 @@ This MVP includes:
 - Backend base URL for the app should point to your running server (default is `http://localhost:5000` during local dev).
 - Payment flow for MVP: booking must reach `Completed` before checkout is enabled.
 
+=======
+# QuickSphere-App
+A Local Service Booking App
+>>>>>>> 44b0626f31672b8bce236036c7b5daff0714c76c
