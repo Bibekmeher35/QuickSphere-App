@@ -33,64 +33,33 @@ This MVP focuses on:
 ```mermaid
 flowchart LR
 
-%% Styles
-classDef app fill:#4CAF50,color:#fff,stroke:#333,stroke-width:1px
-classDef backend fill:#2196F3,color:#fff,stroke:#333,stroke-width:1px
-classDef db fill:#9C27B0,color:#fff,stroke:#333,stroke-width:1px
-classDef payment fill:#FF9800,color:#fff,stroke:#333,stroke-width:1px
-classDef lifecycle fill:#607D8B,color:#fff,stroke:#333,stroke-width:1px
+%% Main Components
+A[Customer App]
+B[Express API]
+C[(MongoDB)]
+D[Providers matching\nservice + location + slot]
+E[Auto Status:\nPending → Confirmed → Completed]
+F[Razorpay]
+G[POST Review]
 
-%% Client
-subgraph CLIENT
-    A[📱 Customer App\n(Expo React Native)]
-end
-
-%% Backend
-subgraph BACKEND
-    B[⚙️ Express API]
-    D[🔍 Provider Matching]
-    E[📅 Booking Service]
-end
-
-%% Database
-subgraph DATABASE
-    C[(🗄️ MongoDB)]
-end
-
-%% Payment
-subgraph PAYMENT
-    K[💳 Razorpay]
-end
-
-%% Lifecycle
-subgraph BOOKING_FLOW
-    G[Pending] --> H[Confirmed] --> I[Completed] --> J[Paid]
-end
-
-%% Connections
-A -->|JWT API Calls| B
+%% Layout Connections
+B --> C
 B --> D
 B --> E
+B --> F
 
-D -->|Filter Providers| C
-E -->|Create Booking| C
-E --> G
+F -->|payment id| A
+A -->|verify payment| B
 
-B --> K
-K -->|payment_id| A
+A -->|send review| G
+G --> B
 
-A -->|Verify Payment| B
-B -->|Update Status| C
-
-A -->|Submit Review| B
-B -->|Store Review| C
-
-%% Apply styles
-class A app
-class B,D,E backend
-class C db
-class K payment
-class G,H,I,J lifecycle
+%% Positioning Trick (to align like layers)
+A --- F
+F --- B
+B --- D
+D --- E
+E --- C
 ```
 
 ---
