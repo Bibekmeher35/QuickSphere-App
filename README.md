@@ -33,33 +33,24 @@ This MVP focuses on:
 ```mermaid
 flowchart LR
 
-%% Main Components
-A[Customer App]
-B[Express API]
-C[(MongoDB)]
-D[Providers matching\nservice + location + slot]
-E[Auto Status:\nPending → Confirmed → Completed]
-F[Razorpay]
-G[POST Review]
+A[Customer App] -->|Request| B[Express API]
 
-%% Layout Connections
+B --> C[(MongoDB)]
+B --> D[Find Providers]
+B --> E[Manage Booking]
+
+E --> F[Pending]
+F --> G[Confirmed]
+G --> H[Completed]
+H --> I[Paid]
+
+B --> J[Razorpay]
+J -->|Payment ID| A
+
+A -->|Verify Payment| B
+A -->|Send Review| B
+
 B --> C
-B --> D
-B --> E
-B --> F
-
-F -->|payment id| A
-A -->|verify payment| B
-
-A -->|send review| G
-G --> B
-
-%% Positioning Trick (to align like layers)
-A --- F
-F --- B
-B --- D
-D --- E
-E --- C
 ```
 
 ---
