@@ -8,6 +8,7 @@ const servicesRoutes = require('./routes/services');
 const providersRoutes = require('./routes/providers');
 const bookingsRoutes = require('./routes/bookings');
 const paymentsRoutes = require('./routes/payments');
+const reviewsRoutes = require('./routes/reviews');
 
 function createApp() {
   const app = express();
@@ -22,6 +23,7 @@ function createApp() {
   app.use('/api/providers', providersRoutes);
   app.use('/api/bookings', bookingsRoutes);
   app.use('/api/bookings', paymentsRoutes);
+  app.use('/api/reviews', reviewsRoutes);
 
   // Basic 404 handler for undefined routes.
   app.use((req, res) => {
