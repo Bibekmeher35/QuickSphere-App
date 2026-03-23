@@ -1,173 +1,215 @@
----
-name: qs-mvp
-overview: "Scaffold a customer-only MVP: Expo React Native app + Express/MongoDB backend with JWT auth, service/provider discovery, booking lifecycle, and Razorpay payments (FCM mocked via in-app status)."
-todos:
-  - id: decide-mvp-repo-structure
-    content: Create initial `client/` + `server/` directories and standardize `.env.example` + README (after plan approval).
-    status: completed
-  - id: server-auth-and-models
-    content: Implement `User` auth (bcrypt + JWT) and Mongoose models (`Service`, `Provider`, `Booking`, `Review`).
-    status: completed
-  - id: server-discovery-and-bookings
-    content: Implement provider discovery filtering by `category/skills + locationText + scheduledAt`, plus booking creation and auto status progression.
-    status: completed
-  - id: server-razorpay-create-verify
-    content: Integrate Razorpay create-order + verify-payment HMAC, then update booking to `Paid`.
-    status: completed
-  - id: client-mvp-ui
-    content: Build Expo customer UI (auth, browse, book, booking detail, payment, history, review).
-    status: completed
-  - id: client-razorpay-flow
-    content: Wire Razorpay checkout to backend order creation and payment verification endpoints.
-    status: completed
-  - id: mvp-testing-checklist
-    content: Manual + Postman testing for end-to-end flow and edge cases (already paid, wrong status, missing signature).
-    status: completed
-isProject: false
+# 🚀 QuickSphere MVP (Customer-Only)
+
+## 📌 Project Overview
+QuickSphere is a **local service booking platform** that connects customers with nearby service providers (electricians, plumbers, tutors, etc.).
+
+This MVP focuses on:
+- Seamless booking experience  
+- Real-time status tracking  
+- Secure online payments using Razorpay  
+
 ---
 
-# Local Service Booking App (Customer-Only MVP) Plan
+## 🎯 MVP Features
 
-## MVP scope (based on your picks)
+### 👤 Customer Capabilities
+- User registration & login (JWT-based auth)
+- Browse services by category
+- Search providers using:
+  - 📍 Location (text-based)
+  - ⏰ Time slot
+- Book services
+- Track booking lifecycle:
+  ```
+  Pending → Confirmed → Completed → Paid
+  ```
+- Secure payment integration
+- Submit reviews & ratings
 
-- Customer app (React Native via Expo) to:
-  - register/login
-  - browse services by category
-  - enter `location` (text like `XYZ College`)
-  - choose a time slot
-  - view available providers and create a booking
-  - track booking lifecycle and pay via Razorpay
-  - submit rating/review after payment
-- Backend (Node.js + Express + MongoDB) to:
-  - provide services/providers listing
-  - manage bookings with lifecycle `Pending -> Confirmed -> Completed -> Paid`
-  - create Razorpay orders and verify payment signature
-- No provider/admin UI in MVP.
-- Push notifications: skip real FCM; represent updates as in-app status changes.
+---
 
-## Architecture overview
+## 🏗️ System Architecture
 
 ```mermaid
 flowchart LR
-  Customer[Customer App] -->|HTTP (JWT)| API[Express API]
-  API -->|Query providers| DB[(MongoDB)]
-  API --> ProvidersList[Providers matching service+location+slot]
-  Customer -->|POST /bookings| API
-  API --> BookingLifecycle[Auto status: Pending -> Confirmed -> Completed]
-  Customer -->|Create Razorpay order| API
-  API --> Razorpay[Razorpay]
-  Razorpay -->|payment id| Customer
-  Customer -->|Verify payment| API
-  API --> DB
-  Customer -->|POST review| API
-  API --> DB
+  A[Mobile App (Expo)] -->|JWT API Calls| B[Express Backend]
+  B --> C[(MongoDB Database)]
+  B --> D[Razorpay Payment Gateway]
+  A -->|Book Service| B
+  B -->|Fetch Providers| C
+  A -->|Payment Flow| D
+  D -->|Verify Payment| B
 ```
 
+---
 
+## 📁 Project Structure
 
-## Proposed repo structure (under your existing git repo)
+```
+QuickSphere-App/
+├── client/        # React Native (Expo)
+├── server/        # Express + MongoDB
+├── README.md
+└── .env.example
+```
 
-- `client/` (Expo React Native)
-- `server/` (Express API)
-- `README.md` (run instructions)
+---
 
-## Backend design
+## ⚙️ Backend (Node.js + Express)
 
-### Data models (MongoDB/Mongoose)
+### 🧩 Tech Stack
+- Node.js + Express
+- MongoDB + Mongoose
+- JWT Authentication
+- Razorpay Integration
 
-- `User`
-  - `email` (unique), `passwordHash`, `name`, `role='customer'`
-- `Service`
-  - `name`, `category`, `basePrice`
-- `Provider` (seeded; no provider app in MVP)
-  - `name`, `skills` (categories), `locationText`, `ratingAvg`, `ratingCount`
-  - `availableSlots` (simple array of ISO timestamps or time-slot strings; MVP-friendly)
-- `Booking`
-  - `userId`, `providerId`, `serviceId`
-  - `status`, `scheduledAt`
-  - `price`
-  - `razorpay: { orderId, paymentId, signature }`
-- `Review`
-  - `bookingId`, `rating`, `comment`
+---
 
-### API endpoints (Express)
+### 📦 Core Models
 
-- Auth
-  - `POST /api/auth/register`
-  - `POST /api/auth/login`
-  - `GET /api/me`
-- Discovery
-  - `GET /api/services?category=`
-  - `GET /api/providers?serviceId=&location=&scheduledAt=`
-- Booking
-  - `POST /api/bookings` (creates booking as `Pending`; triggers auto progression)
-  - `GET /api/bookings/me`
-  - `GET /api/bookings/:id`
-- Payments (Razorpay, real)
-  - `POST /api/bookings/:id/pay/create-order`
-  - `POST /api/bookings/:id/pay/verify`
-- Reviews
-  - `POST /api/reviews`
+| Model | Description |
+|------|-------------|
+| User | Customer authentication |
+| Service | Categories (Plumbing, Electrical, etc.) |
+| Provider | Service providers (seeded) |
+| Booking | Booking lifecycle tracking |
+| Review | Customer feedback |
 
-### Auto booking progression
+---
 
-- On booking creation:
-  - set `Pending`
-  - set `Confirmed` immediately (or after a short delay)
-  - set `Completed` immediately (or after a short delay)
-- Payment allowed only when `Completed` and not yet `Paid`.
+### 🔗 API Endpoints
 
-### Razorpay verification (essential logic)
+#### 🔐 Auth
+```
+POST /api/auth/register
+POST /api/auth/login
+GET /api/me
+```
 
-- Backend verifies `razorpay_signature` using HMAC SHA256.
-- Implementation in `server/src/services/razorpay.ts` should follow Razorpay docs:
-  - `generatedSignature = HMAC_SHA256(order_id + '|' + payment_id, RAZORPAY_KEY_SECRET)`
+#### 🔍 Discovery
+```
+GET /api/services
+GET /api/providers?serviceId=&location=&scheduledAt=
+```
 
-## Frontend design (Expo)
+#### 📅 Booking
+```
+POST /api/bookings
+GET /api/bookings/me
+GET /api/bookings/:id
+```
 
-### Screens (MVP)
+#### 💳 Payments (Razorpay)
+```
+POST /api/bookings/:id/pay/create-order
+POST /api/bookings/:id/pay/verify
+```
 
-- `AuthScreen` (register/login)
-- `CategoryScreen` (list categories)
-- `ServiceListScreen` (services for category)
-- `BookServiceScreen` (choose `locationText` + `scheduledAt`)
-- `ProviderListScreen` (providers returned from backend)
-- `BookingDetailScreen` (status timeline + payment CTA)
-- `BookingHistoryScreen` (list bookings)
-- `ReviewScreen` (rating/comment after Paid)
+#### ⭐ Reviews
+```
+POST /api/reviews
+```
 
-### Payment integration
+---
 
-- Use Razorpay SDK for React Native.
-- Flow:
-  1. Call `POST /api/bookings/:id/pay/create-order`
-  2. Open Razorpay checkout
-  3. On success, call `POST /api/bookings/:id/pay/verify`
-  4. Refresh booking status
+## 🔄 Booking Lifecycle Logic
 
-### Notifications
+```
+Pending → Confirmed → Completed → Paid
+```
 
-- Since FCM is out of MVP, show status updates in `BookingDetailScreen` only.
+- Auto progression handled by backend
+- Payment allowed only after `Completed`
 
-## Implementation plan (what I will do after you confirm)
+---
 
-1. Scaffold `server/`
-  - create Express app, Mongo connection, JWT middleware
-  - add Mongoose models + seed script for `Service`/`Provider`
-  - implement auth + discovery + booking + Razorpay create/verify endpoints
-2. Scaffold `client/`
-  - Expo app + React Navigation
-  - Auth context (token storage)
-  - implement screens and Axios API client
-  - integrate Razorpay checkout and verify payment
-3. Local testing
-  - Postman tests for each backend endpoint
-  - manual end-to-end test: register -> browse -> book -> pay -> review
-4. Deployment-ready configs (later)
-  - `.env.example` + README run commands
+## 📱 Frontend (Expo React Native)
 
-## Key risks to validate early
+### 🧭 Screens
+- AuthScreen  
+- CategoryScreen  
+- ServiceListScreen  
+- BookServiceScreen  
+- ProviderListScreen  
+- BookingDetailScreen  
+- BookingHistoryScreen  
+- ReviewScreen  
 
-- Razorpay SDK compatibility with Expo workflow (may require EAS dev build rather than Expo Go).
-- Availability model (simple seed-based slots) must match UI input format.
+---
 
+### 💳 Payment Flow
+
+1. Create order from backend  
+2. Open Razorpay checkout  
+3. Receive payment response  
+4. Verify payment via backend  
+5. Update booking → `Paid`
+
+---
+
+## 🧪 Testing Strategy
+
+### 🔧 Backend Testing
+- Postman API testing
+- Edge cases:
+  - Invalid token
+  - Duplicate payment
+  - Wrong signature
+
+### 📱 End-to-End Flow
+```
+Register → Browse → Book → Pay → Review
+```
+
+---
+
+## ⚠️ Risks & Considerations
+
+- Expo + Razorpay may require EAS Build
+- Provider availability is static (MVP limitation)
+- No real-time notifications (in-app status only)
+
+---
+
+## 🚀 Future Enhancements
+
+- Provider dashboard (web/app)
+- Real-time notifications (Firebase)
+- Live tracking (maps integration)
+- AI-based provider recommendations
+- Multi-city scalability
+
+---
+
+## ▶️ How to Run Locally
+
+### 1. Clone Repository
+```
+git clone https://github.com/Bibekmeher35/QuickSphere-App.git
+cd QuickSphere-App
+```
+
+### 2. Backend Setup
+```
+cd server
+npm install
+npm start
+```
+
+### 3. Frontend Setup
+```
+cd client
+npm install
+npm start
+```
+
+---
+
+## 💡 Summary
+QuickSphere MVP demonstrates a **full-stack real-world application** with:
+- Authentication
+- Service discovery
+- Booking lifecycle
+- Payment integration
+
+Designed for scalability and real-world deployment 🚀
