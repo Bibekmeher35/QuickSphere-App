@@ -6,7 +6,7 @@
     "version": "1.0.0"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" },
+    { "key": "baseUrl", "value": "http://localhost:5001" },
     { "key": "token", "value": "" },
     { "key": "serviceId", "value": "" },
     { "key": "providerId", "value": "" },

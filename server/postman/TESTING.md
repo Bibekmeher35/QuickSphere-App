@@ -9,7 +9,7 @@
    - `npm run seed` (to create demo `Service` + `Provider` data)
    - `npm run dev`
 
-The server should be reachable at `http://localhost:5000` (default `PORT`).
+The server should be reachable at `http://localhost:5001` (default `PORT`).
 
 ## 1. Happy Path (End-to-end)
 ### Auth

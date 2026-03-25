@@ -1,7 +1,7 @@
 import axios from 'axios';
 
 // MVP: change this constant to your deployed backend base URL as needed.
-const API_BASE_URL = 'http://localhost:5000';
+const API_BASE_URL = 'http://localhost:5001';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

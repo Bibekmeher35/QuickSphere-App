@@ -14,7 +14,17 @@ function createApp() {
   const app = express();
 
   app.use(express.json());
-  app.use(cors()); // MVP: open CORS. Lock down later for production.
+  // MVP: open CORS for local development (Expo web preflights need explicit headers).
+  app.use(
+    cors({
+      origin: '*',
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      optionsSuccessStatus: 204,
+    })
+  );
+  // NOTE: Do not add wildcard `app.options(...)` routes.
+  // Express 5 + path-to-regexp can reject wildcard patterns and crash the server.
   app.use(morgan('dev'));
 
   app.use('/api/health', routesHealth);

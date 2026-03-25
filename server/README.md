@@ -24,5 +24,5 @@ This MVP includes:
    - `npm run start`
 
 ## Notes
-- Backend base URL for the app should point to your running server (default is `http://localhost:5000` during local dev).
+- Backend base URL for the app should point to your running server (default is `http://localhost:5001` during local dev).
 - Payment flow for MVP: booking must reach `Completed` before checkout is enabled.
