@@ -27,6 +27,7 @@ This MVP focuses on:
 - Submit reviews & ratings
 
 ---
+---
 
 ## 🏗️ System Architecture
 
