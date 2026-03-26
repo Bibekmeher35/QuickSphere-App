@@ -1,7 +1,7 @@
 # 🚀 QuickSphere MVP (Customer-Only)
 
 ## 📌 Project Overview
-QuickSphere is a **local service booking platform** that connects customers with nearby service providers (electricians, plumbers, tutors, etc.).
+QuickSphere is a **local service booking platform** that connects customers with nearby service providers (electricians, plumbers, tutors, etc.).hehehehehehe
 
 This MVP focuses on:
 - Seamless booking experience  
