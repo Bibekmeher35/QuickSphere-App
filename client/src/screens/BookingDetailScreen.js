@@ -1,9 +1,191 @@
+<<<<<<< HEAD
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+=======
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Alert,
+  Animated,
+  Dimensions,
+  Image,
+  Platform,
+  Pressable,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+  StatusBar,
+} from 'react-native';
+import { LinearGradient } from 'expo-linear-gradient';
+>>>>>>> e2c8db9 (Booking details screen)
 import { useRazorpay } from '@codearcade/expo-razorpay';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
+const { width } = Dimensions.get('window');
+const IMAGE_HEIGHT = 300;
+
+// ─── STATUS CONFIG ────────────────────────────────────────────────────────────
+const STATUS_CONFIG = {
+  Pending:       { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳' },
+  Confirmed:     { color: '#3B82F6', bg: '#EFF6FF', icon: '✓'  },
+  'In Progress': { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧' },
+  Completed:     { color: '#10B981', bg: '#ECFDF5', icon: '✔'  },
+  Paid:          { color: '#059669', bg: '#D1FAE5', icon: '💳' },
+  Cancelled:     { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
+};
+
+// ─── IMAGE CAROUSEL ───────────────────────────────────────────────────────────
+/**
+ * Wire up real images by passing:
+ *   images={booking?.serviceId?.images}
+ * where each item is: { uri: 'https://...' }
+ *
+ * Until you have real images, placeholder tiles are shown.
+ */
+function ServiceImageCarousel({ images = [] }) {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const scrollX = useRef(new Animated.Value(0)).current;
+
+  const tiles = images.length
+    ? images
+    : [
+        { placeholder: true, label: 'Service Photo 1', color: '#E0E7FF' },
+        { placeholder: true, label: 'Service Photo 2', color: '#FCE7F3' },
+        { placeholder: true, label: 'Service Photo 3', color: '#D1FAE5' },
+      ];
+
+  return (
+    <View style={cs.wrap}>
+      <Animated.FlatList
+        data={tiles}
+        keyExtractor={(_, i) => String(i)}
+        horizontal
+        pagingEnabled
+        showsHorizontalScrollIndicator={false}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: false }
+        )}
+        onMomentumScrollEnd={(e) =>
+          setActiveIdx(Math.round(e.nativeEvent.contentOffset.x / width))
+        }
+        renderItem={({ item }) =>
+          item.uri ? (
+            <Image source={{ uri: item.uri }} style={cs.image} resizeMode="cover" />
+          ) : (
+            <View style={[cs.placeholder, { backgroundColor: item.color }]}>
+              <View style={cs.camIcon}>
+                <Text style={{ fontSize: 30 }}>📷</Text>
+              </View>
+              <Text style={cs.label}>{item.label}</Text>
+              <Text style={cs.sub}>Pass images={'{'}booking.serviceId.images{'}'}</Text>
+            </View>
+          )
+        }
+      />
+      {/* Dot indicators */}
+      <View style={cs.dots}>
+        {tiles.map((_, i) => (
+          <View key={i} style={[cs.dot, i === activeIdx && cs.dotActive]} />
+        ))}
+      </View>
+      {/* Bottom fade */}
+      <LinearGradient
+        colors={['transparent', 'rgba(0,0,0,0.4)']}
+        style={cs.fade}
+        pointerEvents="none"
+      />
+    </View>
+  );
+}
+
+const cs = StyleSheet.create({
+  wrap: { width, height: IMAGE_HEIGHT, backgroundColor: '#E5E7EB' },
+  image: { width, height: IMAGE_HEIGHT },
+  placeholder: {
+    width, height: IMAGE_HEIGHT,
+    justifyContent: 'center', alignItems: 'center', gap: 10,
+  },
+  camIcon: {
+    width: 68, height: 68, borderRadius: 34,
+    backgroundColor: 'rgba(255,255,255,0.7)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  label: { fontSize: 15, fontWeight: '700', color: '#374151' },
+  sub: { fontSize: 11, color: '#9CA3AF', textAlign: 'center', paddingHorizontal: 32 },
+  dots: {
+    position: 'absolute', bottom: 14, width: '100%',
+    flexDirection: 'row', justifyContent: 'center', gap: 6,
+  },
+  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' },
+  dotActive: { width: 20, backgroundColor: '#fff' },
+  fade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 100 },
+});
+
+// ─── TIMELINE STEP ────────────────────────────────────────────────────────────
+function TimelineStep({ item, isLast }) {
+  const cfg = STATUS_CONFIG[item.status] || { color: '#6B7280', bg: '#F9FAFB', icon: '•' };
+  return (
+    <View style={tl.row}>
+      <View style={tl.rail}>
+        <View style={[tl.dot, { backgroundColor: cfg.color }]}>
+          <Text style={tl.icon}>{cfg.icon}</Text>
+        </View>
+        {!isLast && <View style={[tl.line, { backgroundColor: cfg.color + '40' }]} />}
+      </View>
+      <View style={[tl.bubble, { borderLeftColor: cfg.color }]}>
+        <Text style={[tl.status, { color: cfg.color }]}>{item.status}</Text>
+        <Text style={tl.time}>{new Date(item.at).toLocaleString()}</Text>
+      </View>
+    </View>
+  );
+}
+
+const tl = StyleSheet.create({
+  row: { flexDirection: 'row', gap: 12, marginBottom: 4 },
+  rail: { alignItems: 'center', width: 32 },
+  dot: {
+    width: 32, height: 32, borderRadius: 16,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  icon: { fontSize: 13, color: '#fff' },
+  line: { width: 2, flex: 1, minHeight: 20, marginVertical: 3 },
+  bubble: {
+    flex: 1,
+    backgroundColor: '#FAFAFA', borderRadius: 12,
+    borderLeftWidth: 3,
+    paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10,
+    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4,
+    shadowOffset: { width: 0, height: 1 }, elevation: 1,
+  },
+  status: { fontWeight: '700', fontSize: 14 },
+  time: { color: '#6B7280', fontSize: 12, marginTop: 2 },
+});
+
+// ─── SECTION CARD ─────────────────────────────────────────────────────────────
+function SCard({ title, children }) {
+  return (
+    <View style={sc.card}>
+      {title ? <Text style={sc.title}>{title}</Text> : null}
+      {children}
+    </View>
+  );
+}
+const sc = StyleSheet.create({
+  card: {
+    backgroundColor: '#fff', borderRadius: 18,
+    padding: 18, marginHorizontal: 16, marginBottom: 14,
+    shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12,
+    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+  },
+  title: {
+    fontSize: 11, fontWeight: '700', color: '#9CA3AF',
+    textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 14,
+  },
+});
+
+// ─── MAIN SCREEN ──────────────────────────────────────────────────────────────
 export default function BookingDetailScreen({ route, navigation }) {
   const { bookingId } = route.params || {};
   const { user } = useAuth();
@@ -12,6 +194,7 @@ export default function BookingDetailScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const statusRef = useRef(null);
   const [paying, setPaying] = useState(false);
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const { openCheckout, RazorpayUI } = useRazorpay();
 
@@ -29,76 +212,61 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   useEffect(() => {
     if (!bookingId) return;
-    let interval = null;
-    loadBooking();
-    interval = setInterval(() => {
-      if (statusRef.current === 'Paid') {
-        clearInterval(interval);
-        return;
-      }
+    loadBooking().then(() =>
+      Animated.timing(fadeAnim, { toValue: 1, duration: 400, useNativeDriver: true }).start()
+    );
+    const interval = setInterval(() => {
+      if (statusRef.current === 'Paid') { clearInterval(interval); return; }
       loadBooking();
     }, 2500);
+<<<<<<< HEAD
 
     return () => clearInterval(interval);
   }, [bookingId, loadBooking]);
+=======
+    return () => clearInterval(interval);
+  }, [bookingId]);
+>>>>>>> e2c8db9 (Booking details screen)
 
-  useEffect(() => {
-    statusRef.current = booking?.status || null;
-  }, [booking?.status]);
+  useEffect(() => { statusRef.current = booking?.status || null; }, [booking?.status]);
 
   const canPay = booking?.status === 'Completed';
   const canReview = booking?.status === 'Paid';
 
   const timeline = useMemo(() => {
-    const list = booking?.timeline || [];
-    return [...list].sort((a, b) => new Date(a.at).getTime() - new Date(b.at).getTime());
+    return [...(booking?.timeline || [])].sort((a, b) => new Date(a.at) - new Date(b.at));
   }, [booking]);
 
-  async function handlePay() {
-    if (!bookingId) return;
-    if (!user) return Alert.alert('Session missing', 'Please login again.');
+  const cfg = STATUS_CONFIG[booking?.status] || { color: '#6B7280', bg: '#F9FAFB', icon: '⏳' };
 
+  async function handlePay() {
+    if (!bookingId || !user) return Alert.alert('Session missing', 'Please login again.');
     try {
       setPaying(true);
-      const orderResp = await api.post(`/api/bookings/${bookingId}/pay/create-order`);
-      const { orderId, amount, currency, keyId } = orderResp.data;
-
+      const { data } = await api.post(`/api/bookings/${bookingId}/pay/create-order`);
+      const { orderId, amount, currency, keyId } = data;
       openCheckout(
         {
-          key: keyId,
-          amount,
-          currency,
-          order_id: orderId,
-          name: 'QuickSphere',
-          description: 'Service booking payment',
-          prefill: {
-            name: user?.name || '',
-            email: user?.email || '',
-            contact: user?.phone || '',
-          },
-          notes: {
-            bookingId: String(bookingId),
-          },
-          theme: {
-            color: '#111',
-          },
+          key: keyId, amount, currency, order_id: orderId,
+          name: 'QuickSphere', description: 'Service booking payment',
+          prefill: { name: user?.name || '', email: user?.email || '', contact: user?.phone || '' },
+          notes: { bookingId: String(bookingId) },
+          theme: { color: '#2563EB' },
         },
         {
-          onSuccess: async (data) => {
+          onSuccess: async (d) => {
             try {
               await api.post(`/api/bookings/${bookingId}/pay/verify`, {
-                razorpay_order_id: data.razorpay_order_id,
-                razorpay_payment_id: data.razorpay_payment_id,
-                razorpay_signature: data.razorpay_signature,
+                razorpay_order_id: d.razorpay_order_id,
+                razorpay_payment_id: d.razorpay_payment_id,
+                razorpay_signature: d.razorpay_signature,
               });
               await loadBooking();
             } catch (e) {
-              Alert.alert('Payment verification failed', e?.response?.data?.error || 'Please try again.');
+              Alert.alert('Verification failed', e?.response?.data?.error || 'Please try again.');
             }
           },
-          onFailure: (error) => {
-            Alert.alert('Payment failed', error?.description || 'Please try again.');
-          },
+          onFailure: (e) => Alert.alert('Payment failed', e?.description || 'Please try again.'),
         }
       );
     } catch (e) {
@@ -109,97 +277,229 @@ export default function BookingDetailScreen({ route, navigation }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.container}>
-      <Text style={styles.title}>Booking</Text>
+    <View style={s.root}>
+      <StatusBar barStyle="light-content" translucent backgroundColor="transparent" />
 
-      <View style={styles.section}>
-        <Text style={styles.label}>Status</Text>
-        <Text style={styles.statusText}>{booking?.status || (loading ? 'Loading...' : 'Unknown')}</Text>
-      </View>
-
-      <View style={styles.section}>
-        <Text style={styles.label}>Timeline</Text>
-        {timeline.length ? (
-          timeline.map((t, idx) => (
-            <View key={`${t.status}-${idx}`} style={styles.timelineRow}>
-              <Text style={styles.timelineStatus}>{t.status}</Text>
-              <Text style={styles.timelineTime}>{new Date(t.at).toLocaleString()}</Text>
-            </View>
-          ))
-        ) : (
-          <Text style={styles.muted}>No timeline yet.</Text>
-        )}
-      </View>
-
-      {booking?.serviceId ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>Service</Text>
-          <Text style={styles.value}>
-            {booking.serviceId.name} ({booking.serviceId.category})
-          </Text>
-        </View>
-      ) : null}
-
-      {booking?.providerId ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>Provider</Text>
-          <Text style={styles.value}>{booking.providerId.name}</Text>
-          <Text style={styles.muted}>Location: {booking.providerId.locationText}</Text>
-        </View>
-      ) : null}
-
-      {booking ? (
-        <View style={styles.section}>
-          <Text style={styles.label}>Price</Text>
-          <Text style={styles.price}>₹{booking.price}</Text>
-        </View>
-      ) : null}
-
-      <View style={{ height: 12 }} />
-
-      {canPay ? (
-        <Pressable style={styles.primaryBtn} onPress={handlePay} disabled={!canPay || paying}>
-          <Text style={styles.primaryBtnText}>Pay with Razorpay</Text>
-        </Pressable>
-      ) : null}
-
-      {canReview ? (
-        <Pressable
-          style={styles.secondaryBtn}
-          onPress={() => navigation.navigate('Review', { bookingId })}
-        >
-          <Text style={styles.secondaryBtnText}>Leave a review</Text>
-        </Pressable>
-      ) : null}
-
-      <View style={{ height: 16 }} />
-      <Pressable style={styles.smallLink} onPress={() => navigation.navigate('BookingHistory')}>
-        <Text style={styles.smallLinkText}>Back to history</Text>
+      {/* Floating back button */}
+      <Pressable onPress={() => navigation.goBack()} style={s.back} hitSlop={12}>
+        <Text style={s.backText}>‹</Text>
       </Pressable>
 
-      {/* Required by @codearcade/expo-razorpay to render checkout UI */}
+      <Animated.ScrollView style={{ opacity: fadeAnim }} showsVerticalScrollIndicator={false}>
+
+        {/* ── HERO CAROUSEL ── */}
+        <ServiceImageCarousel images={booking?.serviceId?.images || []} />
+
+        {/* ── SERVICE TITLE + STATUS ── */}
+        <View style={s.heroRow}>
+          <View style={{ flex: 1 }}>
+            <Text style={s.name}>
+              {booking?.serviceId?.name || (loading ? 'Loading…' : 'Service')}
+            </Text>
+            {booking?.serviceId?.category
+              ? <Text style={s.category}>{booking.serviceId.category}</Text>
+              : null}
+          </View>
+          <View style={[s.badge, { backgroundColor: cfg.bg }]}>
+            <Text style={s.badgeIcon}>{cfg.icon}</Text>
+            <Text style={[s.badgeText, { color: cfg.color }]}>{booking?.status || '…'}</Text>
+          </View>
+        </View>
+
+        {/* ── PRICE + BOOKING ID ── */}
+        <SCard>
+          <View style={s.priceRow}>
+            <View>
+              <Text style={s.priceMeta}>Total Amount</Text>
+              <Text style={s.price}>₹{booking?.price ?? '—'}</Text>
+            </View>
+            <View style={s.idWrap}>
+              <Text style={s.idLabel}>Booking ID</Text>
+              <Text style={s.idVal}>#{String(bookingId || '').slice(-8).toUpperCase()}</Text>
+            </View>
+          </View>
+        </SCard>
+
+        {/* ── PROVIDER ── */}
+        {booking?.providerId ? (
+          <SCard title="Service Provider">
+            <View style={s.provRow}>
+              {/* Avatar – replace with real image via booking.providerId.avatar */}
+              <View style={s.avatarShadow}>
+                {booking.providerId.avatar ? (
+                  <Image source={{ uri: booking.providerId.avatar }} style={s.avatar} />
+                ) : (
+                  <View style={[s.avatar, s.avatarFallback]}>
+                    <Text style={s.avatarLetter}>
+                      {booking.providerId.name?.charAt(0).toUpperCase() || 'P'}
+                    </Text>
+                  </View>
+                )}
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={s.provName}>{booking.providerId.name}</Text>
+                {booking.providerId.locationText
+                  ? <Text style={s.provLoc}>📍 {booking.providerId.locationText}</Text>
+                  : null}
+                {booking.providerId.rating
+                  ? (
+                    <View style={s.ratingRow}>
+                      <Text style={s.star}>★</Text>
+                      <Text style={s.ratingVal}>{booking.providerId.rating}</Text>
+                    </View>
+                  ) : null}
+              </View>
+            </View>
+          </SCard>
+        ) : null}
+
+        {/* ── TIMELINE ── */}
+        <SCard title="Order Timeline">
+          {timeline.length
+            ? timeline.map((t, i) => (
+                <TimelineStep key={`${t.status}-${i}`} item={t} isLast={i === timeline.length - 1} />
+              ))
+            : <Text style={s.muted}>{loading ? 'Loading…' : 'No updates yet.'}</Text>}
+        </SCard>
+
+        {/* ── WHAT'S INCLUDED ── */}
+        <SCard title="What's Included">
+          {(booking?.serviceId?.includes || [
+            { icon: '✓', text: 'Professional expert assigned' },
+            { icon: '✓', text: 'Background-verified provider' },
+            { icon: '✓', text: 'Service warranty included' },
+          ]).map((item, i) => (
+            <View key={i} style={s.inclRow}>
+              <View style={s.inclDot}><Text style={s.inclIcon}>{item.icon || '✓'}</Text></View>
+              <Text style={s.inclText}>{item.text}</Text>
+            </View>
+          ))}
+        </SCard>
+
+        {/* ── CTA ── */}
+        <View style={s.ctaWrap}>
+          {canPay && (
+            <TouchableOpacity onPress={handlePay} disabled={paying} activeOpacity={0.88} style={s.payOuter}>
+              <LinearGradient
+                colors={paying ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
+                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                style={s.payBtn}
+              >
+                <Text style={{ fontSize: 18 }}>💳</Text>
+                <Text style={s.payBtnText}>
+                  {paying ? 'Processing…' : `Pay ₹${booking?.price ?? ''}`}
+                </Text>
+              </LinearGradient>
+            </TouchableOpacity>
+          )}
+
+          {canReview && (
+            <TouchableOpacity
+              onPress={() => navigation.navigate('Review', { bookingId })}
+              activeOpacity={0.8}
+              style={s.reviewBtn}
+            >
+              <Text style={{ fontSize: 18 }}>⭐</Text>
+              <Text style={s.reviewBtnText}>Rate this service</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+
+        <TouchableOpacity onPress={() => navigation.navigate('BookingHistory')} style={s.histLink} activeOpacity={0.7}>
+          <Text style={s.histLinkText}>← Back to Booking History</Text>
+        </TouchableOpacity>
+
+        <View style={{ height: 48 }} />
+      </Animated.ScrollView>
+
       {RazorpayUI}
-    </ScrollView>
+    </View>
   );
 }
 
-const styles = StyleSheet.create({
-  container: { padding: 16, gap: 14 },
-  title: { fontSize: 24, fontWeight: '800' },
-  section: { borderWidth: 1, borderColor: '#eee', borderRadius: 14, padding: 14, backgroundColor: '#fff' },
-  label: { fontWeight: '700', marginBottom: 6 },
-  value: { fontSize: 16, fontWeight: '600' },
-  statusText: { fontSize: 18, fontWeight: '800' },
-  muted: { color: '#666', marginTop: 4 },
-  price: { fontSize: 22, fontWeight: '900' },
-  primaryBtn: { padding: 14, backgroundColor: '#111', borderRadius: 14, alignItems: 'center' },
-  primaryBtnText: { color: '#fff', fontWeight: '800' },
-  secondaryBtn: { padding: 14, backgroundColor: '#f2f2f2', borderRadius: 14, alignItems: 'center' },
-  secondaryBtnText: { fontWeight: '800' },
-  smallLink: { paddingVertical: 6 },
-  smallLinkText: { color: '#333', fontWeight: '700' },
-  timelineRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 10, paddingVertical: 6 },
-  timelineStatus: { fontWeight: '800' },
-  timelineTime: { color: '#666' },
-});
+const s = StyleSheet.create({
+  root: { flex: 1, backgroundColor: '#F8FAFC' },
 
+  back: {
+    position: 'absolute',
+    top: Platform.OS === 'ios' ? 52 : 36,
+    left: 16,
+    zIndex: 99,
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: 'rgba(0,0,0,0.35)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  backText: { color: '#fff', fontSize: 26, lineHeight: 30, marginTop: -2 },
+
+  heroRow: {
+    flexDirection: 'row', alignItems: 'flex-start',
+    paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4, gap: 12,
+  },
+  name: {
+    fontSize: 22, fontWeight: '800', color: '#111827', lineHeight: 28,
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro Display' : 'sans-serif-condensed',
+  },
+  category: { fontSize: 13, color: '#6B7280', marginTop: 3, fontWeight: '500' },
+  badge: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 4,
+  },
+  badgeIcon: { fontSize: 13 },
+  badgeText: { fontSize: 13, fontWeight: '700' },
+
+  priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  priceMeta: { fontSize: 12, color: '#9CA3AF', fontWeight: '600', marginBottom: 2 },
+  price: {
+    fontSize: 28, fontWeight: '900', color: '#111827',
+    fontFamily: Platform.OS === 'ios' ? 'SF Pro Display' : 'sans-serif-condensed',
+  },
+  idWrap: { alignItems: 'flex-end' },
+  idLabel: { fontSize: 11, color: '#9CA3AF', fontWeight: '600' },
+  idVal: { fontSize: 14, fontWeight: '800', color: '#374151', letterSpacing: 1, marginTop: 2 },
+
+  provRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  avatarShadow: {
+    shadowColor: '#000', shadowOpacity: 0.1,
+    shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4,
+  },
+  avatar: { width: 54, height: 54, borderRadius: 27 },
+  avatarFallback: { backgroundColor: '#DBEAFE', justifyContent: 'center', alignItems: 'center' },
+  avatarLetter: { fontSize: 22, fontWeight: '800', color: '#2563EB' },
+  provName: { fontSize: 16, fontWeight: '700', color: '#111827' },
+  provLoc: { fontSize: 13, color: '#6B7280', marginTop: 3 },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
+  star: { color: '#F59E0B', fontSize: 14 },
+  ratingVal: { fontWeight: '700', color: '#374151', fontSize: 13 },
+
+  inclRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  inclDot: {
+    width: 24, height: 24, borderRadius: 12,
+    backgroundColor: '#ECFDF5', justifyContent: 'center', alignItems: 'center',
+  },
+  inclIcon: { fontSize: 11, color: '#059669', fontWeight: '800' },
+  inclText: { fontSize: 14, color: '#374151', fontWeight: '500', flex: 1 },
+
+  ctaWrap: { paddingHorizontal: 16, gap: 12, marginBottom: 8 },
+  payOuter: {
+    borderRadius: 16, overflow: 'hidden',
+    shadowColor: '#2563EB', shadowOpacity: 0.35, shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 }, elevation: 6,
+  },
+  payBtn: {
+    paddingVertical: 17, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 8,
+  },
+  payBtnText: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: 0.3 },
+
+  reviewBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
+    paddingVertical: 16, borderRadius: 16,
+    borderWidth: 2, borderColor: '#F59E0B', backgroundColor: '#FFFBEB',
+  },
+  reviewBtnText: { fontWeight: '800', color: '#B45309', fontSize: 16 },
+
+  histLink: { paddingVertical: 16, alignItems: 'center' },
+  histLinkText: { fontSize: 14, color: '#6B7280', fontWeight: '600' },
+
+  muted: { color: '#9CA3AF', fontSize: 14 },
+});
