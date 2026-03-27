@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-=======
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
@@ -17,7 +13,6 @@ import {
   StatusBar,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
->>>>>>> e2c8db9 (Booking details screen)
 import { useRazorpay } from '@codearcade/expo-razorpay';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
@@ -198,7 +193,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   const { openCheckout, RazorpayUI } = useRazorpay();
 
-  const loadBooking = useCallback(async () => {
+  async function loadBooking() {
     try {
       setLoading(true);
       const resp = await api.get(`/api/bookings/${bookingId}`);
@@ -208,7 +203,7 @@ export default function BookingDetailScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }, [bookingId]);
+  }
 
   useEffect(() => {
     if (!bookingId) return;
@@ -219,14 +214,8 @@ export default function BookingDetailScreen({ route, navigation }) {
       if (statusRef.current === 'Paid') { clearInterval(interval); return; }
       loadBooking();
     }, 2500);
-<<<<<<< HEAD
-
-    return () => clearInterval(interval);
-  }, [bookingId, loadBooking]);
-=======
     return () => clearInterval(interval);
   }, [bookingId]);
->>>>>>> e2c8db9 (Booking details screen)
 
   useEffect(() => { statusRef.current = booking?.status || null; }, [booking?.status]);
 
