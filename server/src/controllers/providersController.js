@@ -25,16 +25,8 @@ async function listProviders(req, res) {
     locationFilter = { locationText: new RegExp(escapeRegex(location), 'i') };
   }
 
-  // MVP availability: ignore unless providers explicitly store matching slots.
-  const availabilityFilter =
-    scheduledAt && !Number.isNaN(scheduledAt.getTime())
-      ? {
-          $or: [
-            { availableSlots: { $exists: true, $size: 0 } },
-            { availableSlots: { $elemMatch: { $eq: scheduledAt } } },
-          ],
-        }
-      : {};
+  // MVP availability: show all providers (slots are not strictly enforced in MVP).
+  const availabilityFilter = {};
 
   const query = { ...skillFilter, ...locationFilter, ...availabilityFilter };
 

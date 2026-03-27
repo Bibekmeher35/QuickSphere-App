@@ -37,11 +37,12 @@ async function createOrder(req, res) {
     const booking = await Booking.findOne({ _id: bookingId, userId });
     if (!booking) return res.status(404).json({ error: 'Booking not found' });
 
-    if (booking.status !== 'Completed') {
-      return res.status(400).json({ error: 'Payment is only allowed after service completion' });
-    }
     if (booking.status === 'Paid' || booking.razorpay?.paymentId) {
       return res.status(409).json({ error: 'Booking is already paid' });
+    }
+
+    if (booking.status !== 'Completed') {
+      return res.status(400).json({ error: 'Payment is only allowed after service completion' });
     }
 
     const razorpay = getRazorpay();

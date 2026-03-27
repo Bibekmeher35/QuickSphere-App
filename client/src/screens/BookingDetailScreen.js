@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useRazorpay } from '@codearcade/expo-razorpay';
 import { api } from '../api/api';
@@ -15,7 +15,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   const { openCheckout, RazorpayUI } = useRazorpay();
 
-  async function loadBooking() {
+  const loadBooking = useCallback(async () => {
     try {
       setLoading(true);
       const resp = await api.get(`/api/bookings/${bookingId}`);
@@ -25,7 +25,7 @@ export default function BookingDetailScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [bookingId]);
 
   useEffect(() => {
     if (!bookingId) return;
@@ -39,10 +39,8 @@ export default function BookingDetailScreen({ route, navigation }) {
       loadBooking();
     }, 2500);
 
-    return () => {
-      if (interval) clearInterval(interval);
-    };
-  }, [bookingId]);
+    return () => clearInterval(interval);
+  }, [bookingId, loadBooking]);
 
   useEffect(() => {
     statusRef.current = booking?.status || null;

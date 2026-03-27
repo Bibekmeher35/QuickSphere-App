@@ -17,7 +17,11 @@ function createApp() {
   // MVP: open CORS for local development (Expo web preflights need explicit headers).
   app.use(
     cors({
-      origin: '*',
+      origin: [
+        'http://localhost:8081',  // Expo web
+        'http://localhost:19006', // Expo web (older)
+        'http://localhost:3000',  // any local web client
+      ],
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       optionsSuccessStatus: 204,

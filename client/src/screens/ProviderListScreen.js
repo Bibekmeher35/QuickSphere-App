@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { api } from '../api/api';
 
@@ -31,17 +31,21 @@ export default function ProviderListScreen({ route, navigation }) {
     };
   }, [serviceId, locationText, scheduledAt]);
 
+  const [booking, setBooking] = useState(false);
+
   async function onSelectProvider(providerId) {
     try {
+      setBooking(true);
       const resp = await api.post('/api/bookings', {
         serviceId,
         providerId,
         scheduledAt,
       });
-      const booking = resp.data.booking;
-      navigation.navigate('BookingDetail', { bookingId: booking._id });
+      navigation.navigate('BookingDetail', { bookingId: resp.data.booking._id });
     } catch (e) {
       Alert.alert('Booking failed', e?.response?.data?.error || 'Please try again');
+    } finally {
+      setBooking(false);
     }
   }
 
@@ -59,7 +63,7 @@ export default function ProviderListScreen({ route, navigation }) {
         refreshing={loading}
         onRefresh={() => setLoading(true)}
         renderItem={({ item }) => (
-          <Pressable style={styles.card} onPress={() => onSelectProvider(item._id)}>
+          <Pressable style={[styles.card, booking && styles.cardDisabled]} onPress={() => !booking && onSelectProvider(item._id)}>
             <Text style={styles.cardTitle}>{item.name}</Text>
             <Text style={styles.cardMeta}>
               Rating: {item.ratingAvg?.toFixed ? item.ratingAvg.toFixed(1) : item.ratingAvg} ({item.ratingCount || 0})
@@ -69,17 +73,26 @@ export default function ProviderListScreen({ route, navigation }) {
         )}
         ListEmptyComponent={<Text style={styles.emptyText}>{loading ? 'Loading...' : 'No providers found'}</Text>}
       />
+      {booking && (
+        <View style={styles.bookingOverlay}>
+          <ActivityIndicator size="large" color="#111" />
+          <Text style={styles.bookingText}>Creating booking...</Text>
+        </View>
+      )}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16, gap: 8 },
+  container: { flex: 1, padding: 16, gap: 8, position: 'relative' },
   title: { fontSize: 22, fontWeight: '700' },
   sub: { color: '#444' },
   card: { padding: 16, borderRadius: 14, borderWidth: 1, borderColor: '#e5e5e5', backgroundColor: '#fff', marginBottom: 12 },
   cardTitle: { fontSize: 16, fontWeight: '700' },
   cardMeta: { marginTop: 6, color: '#444' },
   emptyText: { marginTop: 20, color: '#666' },
+  cardDisabled: { opacity: 0.5 },
+  bookingOverlay: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, justifyContent: 'center', alignItems: 'center', backgroundColor: 'rgba(255,255,255,0.8)', gap: 12 },
+  bookingText: { fontWeight: '700', color: '#111' },
 });
 

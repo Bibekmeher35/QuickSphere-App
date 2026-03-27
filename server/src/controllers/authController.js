@@ -26,7 +26,7 @@ async function register(req, res) {
 
     const user = await User.create({
       name: String(name).trim(),
-      email: String(email).trim(),
+      email: String(email).trim().toLowerCase(),
       phone: String(phone || ''),
       passwordHash,
       role: 'customer',
