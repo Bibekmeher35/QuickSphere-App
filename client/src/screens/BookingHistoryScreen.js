@@ -175,7 +175,7 @@ export default function BookingHistoryScreen({ navigation }) {
   async function load(isRefresh = false) {
     try {
       isRefresh ? setRefreshing(true) : setLoading(true);
-      const resp = await api.get('/api/bookings/user');
+      const resp = await api.get('/api/bookings/me');
       setBookings(resp.data.bookings || []);
     } catch (e) {
       Alert.alert('Failed to load', e?.response?.data?.error || 'Please try again');
