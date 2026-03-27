@@ -208,7 +208,6 @@ cd QuickSphere-App
 cd server
 cp .env.example .env   # fill in MONGO_URI, JWT_SECRET, Razorpay keys
 npm install
-npm run seed           # seed services + providers
 npm run dev            # starts on :5001
 ```
 
