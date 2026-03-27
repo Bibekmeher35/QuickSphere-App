@@ -203,17 +203,22 @@ cd QuickSphere-App
 ```
 
 ### 2. Backend Setup
-```
+```bash
+# Terminal 1 — Backend
 cd server
+cp .env.example .env   # fill in MONGO_URI, JWT_SECRET, Razorpay keys
 npm install
-npm start
+npm run seed           # seed services + providers
+npm run dev            # starts on :5001
 ```
 
-### 3. Frontend Setup
-```
+### 3. Frontend Setup (Web)
+```bash
+# Terminal 2 — Frontend (web)
 cd client
-npm install
-npm start
+npx expo install react-native-web react-dom @expo/metro-runtime
+npm run web            # opens http://localhost:8081
+# Note: Razorpay payment won't work on web
 ```
 
 ---
