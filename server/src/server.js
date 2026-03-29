@@ -6,6 +6,13 @@ const { connectDb } = require('./config/db');
 const PORT = process.env.PORT || 5000;
 
 async function start() {
+  const sec = process.env.JWT_SECRET && String(process.env.JWT_SECRET).trim();
+  if (!sec || sec.length < 16 || /change_me/i.test(sec)) {
+    // eslint-disable-next-line no-console
+    console.warn(
+      '[server] Set a strong unique JWT_SECRET in server/.env (not a placeholder). If you change it, sign in again — old tokens become invalid (401).'
+    );
+  }
   await connectDb();
   app.listen(PORT, () => {
     // eslint-disable-next-line no-console

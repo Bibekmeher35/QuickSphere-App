@@ -183,7 +183,7 @@ export default function AuthScreen({ navigation }) {
       setLoading(true);
       if (mode === 'login') {
         if (!email.trim() || !password) { setFormError('Email and password are required.'); triggerShake(); return; }
-        await login({ email, password });
+        await login({ email, password, role: 'customer' });
       } else {
         if (!name.trim() || !email.trim() || !password) { setFormError('Name, email, and password are required.'); triggerShake(); return; }
         if (password !== confirmPassword) { setFormError('Passwords do not match.'); triggerShake(); return; }
@@ -241,7 +241,7 @@ export default function AuthScreen({ navigation }) {
               </LinearGradient>
             </View>
             <Text style={styles.appName}>ServeNow</Text>
-            <Text style={styles.tagline}>Your home services, simplified</Text>
+            <Text style={styles.tagline}>Customer app · Book trusted local services</Text>
           </Animated.View>
 
           {/* Card */}

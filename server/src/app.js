@@ -9,6 +9,8 @@ const providersRoutes = require('./routes/providers');
 const bookingsRoutes = require('./routes/bookings');
 const paymentsRoutes = require('./routes/payments');
 const reviewsRoutes = require('./routes/reviews');
+const providerPortalRoutes = require('./routes/providerPortal');
+const adminRoutes = require('./routes/admin');
 
 function createApp() {
   const app = express();
@@ -17,11 +19,8 @@ function createApp() {
   // MVP: open CORS for local development (Expo web preflights need explicit headers).
   app.use(
     cors({
-      origin: [
-        'http://localhost:8081',  // Expo web
-        'http://localhost:19006', // Expo web (older)
-        'http://localhost:3000',  // any local web client
-      ],
+      // Local dev: allow any origin (multiple Expo apps + Vite on different ports).
+      origin: true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
       optionsSuccessStatus: 204,
@@ -38,6 +37,8 @@ function createApp() {
   app.use('/api/bookings', bookingsRoutes);
   app.use('/api/bookings', paymentsRoutes);
   app.use('/api/reviews', reviewsRoutes);
+  app.use('/api/provider', providerPortalRoutes);
+  app.use('/api/admin', adminRoutes);
 
   // Basic 404 handler for undefined routes.
   app.use((req, res) => {

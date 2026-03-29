@@ -41,6 +41,10 @@ async function createOrder(req, res) {
       return res.status(409).json({ error: 'Booking is already paid' });
     }
 
+    if (booking.status === 'Rejected') {
+      return res.status(400).json({ error: 'This booking was rejected by the provider' });
+    }
+
     if (booking.status !== 'Completed') {
       return res.status(400).json({ error: 'Payment is only allowed after service completion' });
     }

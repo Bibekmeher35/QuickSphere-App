@@ -19,6 +19,7 @@ export default function LoggedInLayout({ children }) {
     <SafeAreaView style={styles.safe}>
       <View style={styles.header}>
         <Text style={styles.greeting}>Hi{ name ? `, ${name}` : ''}.</Text>
+        <Text style={styles.roleLine}>Customer · Book local services</Text>
       </View>
 
       <View style={styles.body}>{children}</View>
@@ -31,6 +32,7 @@ const styles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f7f7f7' },
   header: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#eee' },
   greeting: { fontSize: 18, fontWeight: '900' },
+  roleLine: { marginTop: 4, fontSize: 12, color: '#64748b', fontWeight: '600' },
   body: { flex: 1 },
 });
 

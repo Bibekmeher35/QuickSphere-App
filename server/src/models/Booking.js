@@ -1,6 +1,6 @@
 const mongoose = require('mongoose');
 
-const bookingStatuses = ['Pending', 'Confirmed', 'Completed', 'Paid'];
+const bookingStatuses = ['Pending', 'Confirmed', 'Completed', 'Paid', 'Rejected'];
 
 const bookingSchema = new mongoose.Schema(
   {

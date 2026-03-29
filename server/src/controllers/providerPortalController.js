@@ -1,0 +1,127 @@
+const Booking = require('../models/Booking');
+const Provider = require('../models/Provider');
+
+async function getProviderForUser(userId) {
+  return Provider.findOne({ userId });
+}
+
+async function getProfile(req, res) {
+  const userId = req.user?.sub;
+  const p = await getProviderForUser(userId);
+  if (!p) return res.status(404).json({ error: 'Provider profile not found' });
+  return res.json({ provider: p });
+}
+
+async function listBookings(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const bookings = await Booking.find({ providerId: provider._id })
+    .sort({ scheduledAt: -1 })
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+
+  return res.json({ bookings, provider });
+}
+
+async function acceptBooking(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id });
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  if (booking.status !== 'Pending') {
+    return res.status(400).json({ error: 'Only pending bookings can be accepted' });
+  }
+
+  booking.status = 'Confirmed';
+  booking.timeline.push({ status: 'Confirmed', at: new Date() });
+  await booking.save();
+
+  const populated = await Booking.findById(booking._id)
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+  return res.json({ booking: populated });
+}
+
+async function rejectBooking(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id });
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  if (booking.status !== 'Pending') {
+    return res.status(400).json({ error: 'Only pending bookings can be rejected' });
+  }
+
+  booking.status = 'Rejected';
+  booking.timeline.push({ status: 'Rejected', at: new Date() });
+  await booking.save();
+
+  const populated = await Booking.findById(booking._id)
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+  return res.json({ booking: populated });
+}
+
+async function completeBooking(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id });
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  if (booking.status !== 'Confirmed') {
+    return res.status(400).json({ error: 'Only confirmed bookings can be marked completed' });
+  }
+
+  booking.status = 'Completed';
+  booking.timeline.push({ status: 'Completed', at: new Date() });
+  await booking.save();
+
+  const populated = await Booking.findById(booking._id)
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+  return res.json({ booking: populated });
+}
+
+async function earnings(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const agg = await Booking.aggregate([
+    { $match: { providerId: provider._id, status: 'Paid' } },
+    {
+      $group: {
+        _id: null,
+        totalRevenue: { $sum: '$price' },
+        paidJobs: { $sum: 1 },
+      },
+    },
+  ]);
+
+  const pendingPay = await Booking.countDocuments({
+    providerId: provider._id,
+    status: 'Completed',
+  });
+
+  const summary = agg[0] || { totalRevenue: 0, paidJobs: 0 };
+  return res.json({
+    ...summary,
+    awaitingPayment: pendingPay,
+    providerId: provider._id,
+  });
+}
+
+module.exports = {
+  getProfile,
+  listBookings,
+  acceptBooking,
+  rejectBooking,
+  completeBooking,
+  earnings,
+};

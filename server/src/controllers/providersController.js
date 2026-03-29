@@ -28,7 +28,7 @@ async function listProviders(req, res) {
   // MVP availability: show all providers (slots are not strictly enforced in MVP).
   const availabilityFilter = {};
 
-  const query = { ...skillFilter, ...locationFilter, ...availabilityFilter };
+  const query = { ...skillFilter, ...locationFilter, ...availabilityFilter, approved: true };
 
   const providers = await Provider.find(query)
     .sort({ ratingAvg: -1, ratingCount: -1 })

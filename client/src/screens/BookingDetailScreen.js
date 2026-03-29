@@ -27,6 +27,7 @@ const STATUS_CONFIG = {
   'In Progress': { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧' },
   Completed:     { color: '#10B981', bg: '#ECFDF5', icon: '✔'  },
   Paid:          { color: '#059669', bg: '#D1FAE5', icon: '💳' },
+  Rejected:      { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
   Cancelled:     { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
 };
 

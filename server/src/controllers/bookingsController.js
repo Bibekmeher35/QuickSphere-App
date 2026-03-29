@@ -20,6 +20,9 @@ async function createBooking(req, res) {
     const [service, provider] = await Promise.all([Service.findById(serviceId), Provider.findById(providerId)]);
     if (!service) return res.status(404).json({ error: 'Service not found' });
     if (!provider) return res.status(404).json({ error: 'Provider not found' });
+    if (!provider.approved) {
+      return res.status(400).json({ error: 'This provider is not approved for bookings yet' });
+    }
 
     // MVP validation: provider should advertise the service category.
     if (!provider.skills.includes(service.category)) {
@@ -37,27 +40,6 @@ async function createBooking(req, res) {
       status: 'Pending',
       timeline: [{ status: 'Pending', at: new Date() }],
     });
-
-    // Auto progression: Pending -> Confirmed (immediately), then -> Completed shortly after.
-    await Booking.findByIdAndUpdate(
-      booking._id,
-      {
-        $set: { status: 'Confirmed' },
-        $push: { timeline: { status: 'Confirmed', at: new Date() } },
-      },
-      { new: true }
-    );
-
-    // Complete after a short delay to show progress in the UI.
-    setTimeout(async () => {
-      await Booking.findOneAndUpdate(
-        { _id: booking._id, status: { $in: ['Confirmed'] } },
-        {
-          $set: { status: 'Completed' },
-          $push: { timeline: { status: 'Completed', at: new Date() } },
-        }
-      );
-    }, 2000);
 
     const updated = await Booking.findById(booking._id).lean();
     return res.status(201).json({ booking: updated });

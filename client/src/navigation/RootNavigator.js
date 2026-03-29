@@ -13,6 +13,7 @@ import ProviderListScreen from '../screens/ProviderListScreen';
 import BookingDetailScreen from '../screens/BookingDetailScreen';
 import BookingHistoryScreen from '../screens/BookingHistoryScreen';
 import ReviewScreen from '../screens/ReviewScreen';
+import WrongRoleScreen from '../screens/WrongRoleScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -27,7 +28,7 @@ function wrapWithLayout(ScreenComponent) {
 }
 
 export default function RootNavigator() {
-  const { token, loading } = useAuth();
+  const { token, user, loading } = useAuth();
 
   if (loading) {
     // Prevent flicker while session loads.
@@ -37,6 +38,9 @@ export default function RootNavigator() {
   return (
     <Stack.Navigator>
       {token ? (
+        user?.role !== 'customer' ? (
+          <Stack.Screen name="WrongRole" component={WrongRoleScreen} options={{ title: 'Account', headerShown: true }} />
+        ) : (
         <>
           <Stack.Screen name="Category" component={wrapWithLayout(CategoryScreen)} options={{ title: 'Services' }} />
           <Stack.Screen
@@ -58,6 +62,7 @@ export default function RootNavigator() {
           />
           <Stack.Screen name="Review" component={wrapWithLayout(ReviewScreen)} options={{ title: 'Leave a Review' }} />
         </>
+        )
       ) : (
         <Stack.Screen name="Auth" component={AuthScreen} options={{ title: 'Welcome' }} />
       )}
