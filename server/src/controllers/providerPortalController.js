@@ -109,10 +109,16 @@ async function earnings(req, res) {
     status: 'Completed',
   });
 
+  const pendingJobs = await Booking.countDocuments({
+    providerId: provider._id,
+    status: 'Pending',
+  });
+
   const summary = agg[0] || { totalRevenue: 0, paidJobs: 0 };
   return res.json({
     ...summary,
     awaitingPayment: pendingPay,
+    pendingJobs,
     providerId: provider._id,
   });
 }

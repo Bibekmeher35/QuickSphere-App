@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   Alert,
   Animated,
@@ -194,7 +194,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   const { openCheckout, RazorpayUI } = useRazorpay();
 
-  async function loadBooking() {
+  const loadBooking = useCallback(async () => {
     try {
       setLoading(true);
       const resp = await api.get(`/api/bookings/${bookingId}`);
@@ -204,7 +204,7 @@ export default function BookingDetailScreen({ route, navigation }) {
     } finally {
       setLoading(false);
     }
-  }
+  }, [bookingId]);
 
   useEffect(() => {
     if (!bookingId) return;
@@ -216,11 +216,13 @@ export default function BookingDetailScreen({ route, navigation }) {
       loadBooking();
     }, 2500);
     return () => clearInterval(interval);
-  }, [bookingId]);
+  }, [bookingId, loadBooking]);
 
   useEffect(() => { statusRef.current = booking?.status || null; }, [booking?.status]);
 
-  const canPay = booking?.status === 'Completed';
+  const canPay =
+    !!booking &&
+    !['Paid', 'Rejected', 'Cancelled'].includes(booking.status || '');
   const canReview = booking?.status === 'Paid';
 
   const timeline = useMemo(() => {
@@ -235,6 +237,10 @@ export default function BookingDetailScreen({ route, navigation }) {
       setPaying(true);
       const { data } = await api.post(`/api/bookings/${bookingId}/pay/create-order`);
       const { orderId, amount, currency, keyId } = data;
+      if (!keyId || !orderId) {
+        setPaying(false);
+        return Alert.alert('Payment error', 'Could not start checkout. Check Razorpay keys on the server.');
+      }
       openCheckout(
         {
           key: keyId, amount, currency, order_id: orderId,
@@ -246,23 +252,35 @@ export default function BookingDetailScreen({ route, navigation }) {
         {
           onSuccess: async (d) => {
             try {
-              await api.post(`/api/bookings/${bookingId}/pay/verify`, {
+              const verifyRes = await api.post(`/api/bookings/${bookingId}/pay/verify`, {
                 razorpay_order_id: d.razorpay_order_id,
                 razorpay_payment_id: d.razorpay_payment_id,
                 razorpay_signature: d.razorpay_signature,
               });
               await loadBooking();
+              const pid = verifyRes.data?.booking?.razorpay?.paymentId || d.razorpay_payment_id;
+              Alert.alert(
+                'Payment successful',
+                pid ? `Thank you. Your payment is confirmed.\n\nReference: ${pid}` : 'Thank you. Your payment is confirmed.',
+                [{ text: 'OK' }]
+              );
             } catch (e) {
               Alert.alert('Verification failed', e?.response?.data?.error || 'Please try again.');
+            } finally {
+              setPaying(false);
             }
           },
-          onFailure: (e) => Alert.alert('Payment failed', e?.description || 'Please try again.'),
+          onFailure: (e) => {
+            setPaying(false);
+            const desc = e?.description || e?.code || 'Please try again.';
+            Alert.alert('Payment failed', String(desc));
+          },
+          onClose: () => setPaying(false),
         }
       );
     } catch (e) {
-      Alert.alert('Payment error', e?.response?.data?.error || 'Please try again.');
-    } finally {
       setPaying(false);
+      Alert.alert('Payment error', e?.response?.data?.error || 'Please try again.');
     }
   }
 
@@ -369,10 +387,16 @@ export default function BookingDetailScreen({ route, navigation }) {
         {/* ── CTA ── */}
         <View style={s.ctaWrap}>
           {canPay && (
-            <TouchableOpacity onPress={handlePay} disabled={paying} activeOpacity={0.88} style={s.payOuter}>
+            <TouchableOpacity
+              onPress={handlePay}
+              disabled={paying}
+              activeOpacity={0.88}
+              style={s.payOuter}
+            >
               <LinearGradient
                 colors={paying ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
-                start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }}
+                start={{ x: 0, y: 0 }}
+                end={{ x: 1, y: 0 }}
                 style={s.payBtn}
               >
                 <Text style={{ fontSize: 18 }}>💳</Text>
@@ -383,9 +407,18 @@ export default function BookingDetailScreen({ route, navigation }) {
             </TouchableOpacity>
           )}
 
+          {/* Payment disclaimer */}
+          {booking && !canReview && (
+            <Text style={s.disclaimer}>
+              Payment is required to confirm this booking. On-site extras (if any) will be
+              charged separately and any overpayment will be adjusted or refunded as per
+              provider policy.
+            </Text>
+          )}
+
           {canReview && (
             <TouchableOpacity
-              onPress={() => navigation.navigate('Review', { bookingId })}
+              onPress={() => navigation.navigate('Review', { bookingId: bookingId })}
               activeOpacity={0.8}
               style={s.reviewBtn}
             >
@@ -492,4 +525,10 @@ const s = StyleSheet.create({
   histLinkText: { fontSize: 14, color: '#6B7280', fontWeight: '600' },
 
   muted: { color: '#9CA3AF', fontSize: 14 },
+  disclaimer: {
+    marginTop: 10,
+    fontSize: 12,
+    color: '#6B7280',
+    lineHeight: 18,
+  },
 });

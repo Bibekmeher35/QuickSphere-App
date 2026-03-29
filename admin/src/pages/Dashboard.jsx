@@ -66,7 +66,9 @@ function BarChart({ data }) {
 }
 
 function BookingLifecycle({ data }) {
-  const countMap = Object.fromEntries((data || []).map(d => [d._id, d.count]));
+  const countMap = Object.fromEntries(
+    (data || []).map((d) => [String(d._id || '').toLowerCase(), d.count])
+  );
   return (
     <div className="lifecycle">
       {LC_STEPS.map((step, i) => (
@@ -192,7 +194,7 @@ export default function Dashboard({ user, onLogout }) {
                   <div className="stat-card">
                     <div className="stat-icon purple">💰</div>
                     <div>
-                      <div className="stat-value">₹{analytics?.revenue?.totalRevenue ?? 0}</div>
+                      <div className="stat-value">₹{(analytics?.revenue?.totalRevenue ?? 0).toLocaleString('en-IN')}</div>
                       <div className="stat-label">Total Revenue</div>
                     </div>
                   </div>
@@ -240,7 +242,7 @@ export default function Dashboard({ user, onLogout }) {
                   <div className="card">
                     <div className="card-header"><h3>📈 Revenue Summary</h3></div>
                     <div className="card-body">
-                      <div className="revenue-big">₹{analytics?.revenue?.totalRevenue ?? 0}</div>
+                      <div className="revenue-big">₹{(analytics?.revenue?.totalRevenue ?? 0).toLocaleString('en-IN')}</div>
                       <div className="revenue-sub">from {analytics?.revenue?.paidBookings ?? 0} paid bookings</div>
                     </div>
                   </div>
@@ -332,7 +334,16 @@ export default function Dashboard({ user, onLogout }) {
                 <div className="table-wrap">
                   <table>
                     <thead>
-                      <tr><th>Service</th><th>Customer</th><th>Provider</th><th>Status</th><th>Price</th><th>Scheduled</th></tr>
+                      <tr>
+                        <th>Service</th>
+                        <th>Customer</th>
+                        <th>Provider</th>
+                        <th>Status</th>
+                        <th>Price</th>
+                        <th>Paid</th>
+                        <th>Payment ref.</th>
+                        <th>Scheduled</th>
+                      </tr>
                     </thead>
                     <tbody>
                       {bookings.map((b) => (
@@ -341,7 +352,13 @@ export default function Dashboard({ user, onLogout }) {
                           <td>{b.userId?.email || '—'}</td>
                           <td>{b.providerId?.name || '—'}</td>
                           <td><StatusBadge value={b.status} /></td>
-                          <td>₹{b.price}</td>
+                          <td>₹{Number(b.price || 0).toLocaleString('en-IN')}</td>
+                          <td className="text-muted">
+                            {b.paidAt ? new Date(b.paidAt).toLocaleString() : '—'}
+                          </td>
+                          <td className="text-muted" style={{ fontSize: 12, maxWidth: 140 }}>
+                            {b.razorpay?.paymentId || '—'}
+                          </td>
                           <td className="text-muted">{b.scheduledAt ? new Date(b.scheduledAt).toLocaleString() : '—'}</td>
                         </tr>
                       ))}

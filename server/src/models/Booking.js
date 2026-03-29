@@ -11,6 +11,7 @@ const bookingSchema = new mongoose.Schema(
     status: { type: String, enum: bookingStatuses, default: 'Pending', index: true },
     scheduledAt: { type: Date, required: true, index: true },
     price: { type: Number, required: true, min: 0 },
+    paidAt: { type: Date },
 
     // Used for payment verification.
     razorpay: {

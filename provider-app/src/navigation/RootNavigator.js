@@ -9,6 +9,7 @@ import WrongRoleScreen from '../screens/WrongRoleScreen';
 import ProviderBookingsScreen from '../screens/ProviderBookingsScreen';
 import ProviderBookingDetailScreen from '../screens/ProviderBookingDetailScreen';
 import EarningsScreen from '../screens/EarningsScreen';
+import ProfileScreen from '../screens/ProfileScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -36,8 +37,9 @@ export default function RootNavigator() {
       ) : (
         <>
           <Stack.Screen name="ProviderBookings" component={wrap(ProviderBookingsScreen, 'Your jobs')} />
-          <Stack.Screen name="ProviderBookingDetail" component={wrap(ProviderBookingDetailScreen)} />
+          <Stack.Screen name="ProviderBookingDetail" component={wrap(ProviderBookingDetailScreen, 'Job details')} />
           <Stack.Screen name="Earnings" component={wrap(EarningsScreen, 'Earnings overview')} />
+          <Stack.Screen name="Profile" component={wrap(ProfileScreen, 'My profile')} />
         </>
       )}
     </Stack.Navigator>

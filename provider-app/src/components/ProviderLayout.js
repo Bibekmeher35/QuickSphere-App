@@ -1,14 +1,14 @@
 import React from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { LinearGradient } from 'expo-linear-gradient';
 
 import ProviderBottomNav from './ProviderBottomNav';
 import { useAuth } from '../context/AuthContext';
 
 function firstName(fullName) {
   const s = String(fullName || '').trim();
-  if (!s) return '';
-  return s.split(/\s+/)[0];
+  return s ? s.split(/\s+/)[0] : '';
 }
 
 export default function ProviderLayout({ children, subtitle }) {
@@ -16,21 +16,40 @@ export default function ProviderLayout({ children, subtitle }) {
   const name = firstName(user?.name);
 
   return (
-    <SafeAreaView style={styles.safe}>
-      <View style={styles.header}>
-        <Text style={styles.greeting}>Hi{ name ? `, ${name}` : ''}</Text>
-        {subtitle ? <Text style={styles.sub}>{subtitle}</Text> : <Text style={styles.sub}>Service provider</Text>}
-      </View>
-      <View style={styles.body}>{children}</View>
+    <SafeAreaView style={s.safe}>
+      <LinearGradient colors={['#0f766e', '#0d9488']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.header}>
+        <View>
+          <Text style={s.greeting}>Hi{name ? `, ${name}` : ''} 👋</Text>
+          <Text style={s.sub}>{subtitle || 'Service provider'}</Text>
+        </View>
+        <View style={s.badge}>
+          <Text style={s.badgeText}>{(user?.name || 'P').charAt(0).toUpperCase()}</Text>
+        </View>
+      </LinearGradient>
+      <View style={s.body}>{children}</View>
       <ProviderBottomNav />
     </SafeAreaView>
   );
 }
 
-const styles = StyleSheet.create({
+const s = StyleSheet.create({
   safe: { flex: 1, backgroundColor: '#f0fdfa' },
-  header: { paddingHorizontal: 16, paddingVertical: 10, backgroundColor: '#fff', borderBottomWidth: 1, borderBottomColor: '#e5e5e5' },
-  greeting: { fontSize: 18, fontWeight: '900', color: '#0f172a' },
-  sub: { marginTop: 4, fontSize: 13, color: '#475569' },
+  header: {
+    paddingHorizontal: 20,
+    paddingVertical: 14,
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    shadowColor: '#0f766e', shadowOpacity: 0.3, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 3 }, elevation: 6,
+  },
+  greeting: { fontSize: 18, fontWeight: '900', color: '#fff' },
+  sub: { marginTop: 2, fontSize: 12, color: '#ccfbf1' },
+  badge: {
+    width: 38, height: 38, borderRadius: 19,
+    backgroundColor: 'rgba(255,255,255,0.25)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  badgeText: { fontSize: 16, fontWeight: '900', color: '#fff' },
   body: { flex: 1 },
 });

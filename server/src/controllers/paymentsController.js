@@ -41,17 +41,22 @@ async function createOrder(req, res) {
       return res.status(409).json({ error: 'Booking is already paid' });
     }
 
-    if (booking.status === 'Rejected') {
-      return res.status(400).json({ error: 'This booking was rejected by the provider' });
+    if (['Rejected', 'Cancelled'].includes(booking.status)) {
+      return res.status(400).json({ error: 'This booking is no longer active' });
     }
 
-    if (booking.status !== 'Completed') {
-      return res.status(400).json({ error: 'Payment is only allowed after service completion' });
+    // Payment should happen while the booking is active (during creation / confirmation),
+    // not after completion or other terminal states.
+    if (!['Pending', 'Confirmed'].includes(booking.status)) {
+      return res.status(400).json({ error: 'Payment is only allowed while the booking is active' });
     }
 
     const razorpay = getRazorpay();
 
     const amount = Math.round(Number(booking.price) * 100); // paise
+    if (!Number.isFinite(amount) || amount < 100) {
+      return res.status(400).json({ error: 'Invalid booking amount (minimum ₹1)' });
+    }
     const order = await razorpay.orders.create({
       amount,
       currency: 'INR',
@@ -72,6 +77,8 @@ async function createOrder(req, res) {
       bookingId: booking._id,
     });
   } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('Razorpay create-order:', err?.message || err);
     return res.status(500).json({ error: 'Failed to create Razorpay order' });
   }
 }
@@ -90,31 +97,40 @@ async function verifyPayment(req, res) {
       return res.status(400).json({ error: 'Missing payment verification fields' });
     }
 
-    if (booking.razorpay?.orderId && booking.razorpay.orderId !== razorpay_order_id) {
-      return res.status(400).json({ error: 'Order mismatch' });
-    }
-
     if (!verifyRazorpaySignature({ orderId: razorpay_order_id, paymentId: razorpay_payment_id, signature: razorpay_signature })) {
       return res.status(400).json({ error: 'Invalid Razorpay signature' });
     }
 
+    const storedOrderId = booking.razorpay?.orderId;
+    if (storedOrderId && storedOrderId !== razorpay_order_id) {
+      return res.status(400).json({ error: 'Order mismatch' });
+    }
+
     if (booking.status === 'Paid') {
+      if (booking.razorpay?.paymentId === razorpay_payment_id) {
+        return res.json({ booking, alreadyVerified: true });
+      }
       return res.status(409).json({ error: 'Already paid' });
     }
-    if (booking.status !== 'Completed') {
-      return res.status(400).json({ error: 'Payment can only be verified after completion' });
+    if (!['Pending', 'Confirmed'].includes(booking.status)) {
+      return res.status(400).json({ error: 'Payment can only be verified while the booking is active' });
     }
 
     const paymentAt = new Date();
     booking.status = 'Paid';
+    booking.paidAt = paymentAt;
     booking.timeline.push({ status: 'Paid', at: paymentAt });
+    if (!booking.razorpay) booking.razorpay = {};
+    booking.razorpay.orderId = razorpay_order_id;
     booking.razorpay.paymentId = razorpay_payment_id;
     booking.razorpay.signature = razorpay_signature;
 
     await booking.save();
 
-    return res.json({ booking });
+    return res.json({ booking, message: 'Payment successful' });
   } catch (err) {
+    // eslint-disable-next-line no-console
+    console.error('Razorpay verify:', err?.message || err);
     return res.status(500).json({ error: 'Failed to verify payment' });
   }
 }
