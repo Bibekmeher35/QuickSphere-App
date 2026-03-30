@@ -170,14 +170,15 @@ function SCard({ title, children }) {
 }
 const sc = StyleSheet.create({
   card: {
-    backgroundColor: '#fff', borderRadius: 18,
-    padding: 18, marginHorizontal: 16, marginBottom: 14,
-    shadowColor: '#000', shadowOpacity: 0.06, shadowRadius: 12,
-    shadowOffset: { width: 0, height: 3 }, elevation: 3,
+    backgroundColor: '#FFFFFF', borderRadius: 24,
+    padding: 20, marginHorizontal: 16, marginBottom: 16,
+    borderWidth: 1, borderColor: '#F1F5F9',
+    shadowColor: '#64748B', shadowOpacity: 0.08, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 3,
   },
   title: {
-    fontSize: 11, fontWeight: '700', color: '#9CA3AF',
-    textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 14,
+    fontSize: 12, fontWeight: '800', color: '#94A3B8',
+    textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 16,
   },
 });
 
@@ -463,29 +464,28 @@ const s = StyleSheet.create({
 
   heroRow: {
     flexDirection: 'row', alignItems: 'flex-start',
-    paddingHorizontal: 16, paddingTop: 18, paddingBottom: 4, gap: 12,
+    paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8, gap: 12,
   },
   name: {
-    fontSize: 22, fontWeight: '800', color: '#111827', lineHeight: 28,
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Display' : 'sans-serif-condensed',
+    fontSize: 24, fontWeight: '900', color: '#0F172A', lineHeight: 30, letterSpacing: -0.5,
   },
-  category: { fontSize: 13, color: '#6B7280', marginTop: 3, fontWeight: '500' },
+  category: { fontSize: 13, color: '#64748B', marginTop: 4, fontWeight: '600' },
   badge: {
-    flexDirection: 'row', alignItems: 'center', gap: 5,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 4,
+    borderWidth: 1, borderColor: '#F1F5F9'
   },
   badgeIcon: { fontSize: 13 },
-  badgeText: { fontSize: 13, fontWeight: '700' },
+  badgeText: { fontSize: 13, fontWeight: '800' },
 
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  priceMeta: { fontSize: 12, color: '#9CA3AF', fontWeight: '600', marginBottom: 2 },
+  priceMeta: { fontSize: 12, color: '#94A3B8', fontWeight: '700', marginBottom: 2 },
   price: {
-    fontSize: 28, fontWeight: '900', color: '#111827',
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Display' : 'sans-serif-condensed',
+    fontSize: 32, fontWeight: '900', color: '#0F172A', letterSpacing: -1,
   },
   idWrap: { alignItems: 'flex-end' },
-  idLabel: { fontSize: 11, color: '#9CA3AF', fontWeight: '600' },
-  idVal: { fontSize: 14, fontWeight: '800', color: '#374151', letterSpacing: 1, marginTop: 2 },
+  idLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '700' },
+  idVal: { fontSize: 14, fontWeight: '800', color: '#1E293B', letterSpacing: 1, marginTop: 2 },
 
   provRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarShadow: {
@@ -507,24 +507,25 @@ const s = StyleSheet.create({
     backgroundColor: '#ECFDF5', justifyContent: 'center', alignItems: 'center',
   },
   inclIcon: { fontSize: 11, color: '#059669', fontWeight: '800' },
-  inclText: { fontSize: 14, color: '#374151', fontWeight: '500', flex: 1 },
+  inclText: { fontSize: 14, color: '#1E293B', fontWeight: '600', flex: 1 },
 
   ctaWrap: { paddingHorizontal: 16, gap: 12, marginBottom: 8 },
   payOuter: {
     borderRadius: 16, overflow: 'hidden',
-    shadowColor: '#2563EB', shadowOpacity: 0.35, shadowRadius: 12,
-    shadowOffset: { width: 0, height: 4 }, elevation: 6,
+    shadowColor: '#2563EB', shadowOpacity: 0.3, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 5,
   },
   payBtn: {
-    paddingVertical: 17, flexDirection: 'row',
-    alignItems: 'center', justifyContent: 'center', gap: 8,
+    paddingVertical: 18, flexDirection: 'row',
+    alignItems: 'center', justifyContent: 'center', gap: 10,
+    backgroundColor: '#0F172A', // Changed to deep slate for uniform premium look
   },
-  payBtnText: { color: '#fff', fontWeight: '800', fontSize: 17, letterSpacing: 0.3 },
+  payBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 17, letterSpacing: 0.5 },
 
   reviewBtn: {
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8,
-    paddingVertical: 16, borderRadius: 16,
-    borderWidth: 2, borderColor: '#F59E0B', backgroundColor: '#FFFBEB',
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
+    paddingVertical: 18, borderRadius: 16,
+    borderWidth: 1.5, borderColor: '#FDE68A', backgroundColor: '#FFFBEB',
   },
   reviewBtnText: { fontWeight: '800', color: '#B45309', fontSize: 16 },
 

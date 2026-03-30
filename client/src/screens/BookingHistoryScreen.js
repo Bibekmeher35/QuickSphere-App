@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useState, useRef, useCallback, useMemo } from 'react';
 import {
   Alert,
   Animated,
@@ -12,16 +12,17 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 
 import { api } from '../api/api';
 
 // ─── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  confirmed: { color: '#2874F0', bg: '#EBF1FD', icon: '✓', label: 'Confirmed' },
-  pending:   { color: '#FF6F00', bg: '#FFF3E0', icon: '○', label: 'Pending'   },
-  completed: { color: '#388E3C', bg: '#E8F5E9', icon: '✔', label: 'Completed' },
-  cancelled: { color: '#D32F2F', bg: '#FFEBEE', icon: '✕', label: 'Cancelled' },
-  ongoing:   { color: '#6A1B9A', bg: '#F3E5F5', icon: '↻', label: 'Ongoing'   },
+  confirmed: { color: '#0284C7', bg: '#E0F2FE', icon: '✓', label: 'Confirmed' },
+  pending:   { color: '#EA580C', bg: '#FFEDD5', icon: '○', label: 'Pending'   },
+  completed: { color: '#16A34A', bg: '#DCFCE7', icon: '✔', label: 'Completed' },
+  cancelled: { color: '#E11D48', bg: '#FFE4E6', icon: '✕', label: 'Cancelled' },
+  ongoing:   { color: '#7C3AED', bg: '#EDE9FE', icon: '↻', label: 'Ongoing'   },
 };
 
 const getStatus = (s = '') => STATUS_CONFIG[s.toLowerCase()] || {
@@ -29,20 +30,29 @@ const getStatus = (s = '') => STATUS_CONFIG[s.toLowerCase()] || {
 };
 
 // ─── Animated card ────────────────────────────────────────────────────────────
-function BookingCard({ item, index, onPress }) {
+const BookingCard = React.memo(function BookingCard({ item, index, onPress }) {
   const fadeAnim = useRef(new Animated.Value(0)).current;
-  const slideAnim = useRef(new Animated.Value(30)).current;
+  const slideAnim = useRef(new Animated.Value(20)).current;
 
-  useEffect(() => {
-    Animated.parallel([
-      Animated.timing(fadeAnim, {
-        toValue: 1, duration: 350, delay: index * 70, useNativeDriver: true,
-      }),
-      Animated.timing(slideAnim, {
-        toValue: 0, duration: 350, delay: index * 70, useNativeDriver: true,
-      }),
-    ]).start();
-  }, []);
+  useFocusEffect(
+    useCallback(() => {
+      const delay = Math.min(index, 8) * 50; 
+      Animated.parallel([
+        Animated.timing(fadeAnim, {
+          toValue: 1, duration: 400, delay, useNativeDriver: true,
+        }),
+        Animated.timing(slideAnim, {
+          toValue: 0, duration: 400, delay, useNativeDriver: true,
+        }),
+      ]).start();
+      
+      // Cleanup for smooth exit
+      return () => {
+        fadeAnim.setValue(0);
+        slideAnim.setValue(20);
+      };
+    }, [fadeAnim, index, slideAnim])
+  );
 
   const st = getStatus(item.status);
   const date = item.scheduledAt ? new Date(item.scheduledAt) : null;
@@ -81,10 +91,10 @@ function BookingCard({ item, index, onPress }) {
         </View>
 
         {/* Dashed divider */}
-        <View style={styles.dashedDivider}>
-          {Array.from({ length: 30 }).map((_, i) => (
-            <View key={i} style={styles.dash} />
-          ))}
+        <View style={styles.dashedDividerWrapper}>
+          <Text style={styles.dashedText} numberOfLines={1} ellipsizeMode="clip">
+            - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
+          </Text>
         </View>
 
         {/* Details row */}
@@ -109,23 +119,23 @@ function BookingCard({ item, index, onPress }) {
 
         {/* Footer CTA */}
         <View style={styles.cardFooter}>
-          <Text style={styles.viewDetails}>View Details →</Text>
+          <Text style={styles.viewDetails}>View Booking Details →</Text>
           {item.status?.toLowerCase() === 'completed' && (
             <View style={styles.rateChip}>
               <Text style={styles.rateStar}>★</Text>
-              <Text style={styles.rateText}>Rate Service</Text>
+              <Text style={styles.rateText}>Review</Text>
             </View>
           )}
         </View>
       </Pressable>
     </Animated.View>
   );
-}
+});
 
 // ─── Filter chips ─────────────────────────────────────────────────────────────
 const FILTERS = ['All', 'Pending', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'];
 
-function FilterChips({ active, onChange }) {
+const FilterChips = React.memo(function FilterChips({ active, onChange }) {
   return (
     <FlatList
       data={FILTERS}
@@ -145,7 +155,7 @@ function FilterChips({ active, onChange }) {
       )}
     />
   );
-}
+});
 
 // ─── Empty state ──────────────────────────────────────────────────────────────
 function EmptyState({ filtered }) {
@@ -172,34 +182,53 @@ export default function BookingHistoryScreen({ navigation }) {
   const [filter, setFilter] = useState('All');
   const [search, setSearch] = useState('');
 
-  async function load(isRefresh = false) {
+  const load = useCallback(async (isRefresh = false) => {
     try {
       isRefresh ? setRefreshing(true) : setLoading(true);
-      const resp = await api.get('/api/bookings/me');
-      setBookings(resp.data.bookings || []);
+      const resp = await api.get('/api/bookings/user');
+      // Sort bookings by created date (newest first) assuming MongoDB _id or scheduledAt
+      const sorted = (resp.data.bookings || []).sort((a,b) => new Date(b.createdAt) - new Date(a.createdAt));
+      setBookings(sorted);
     } catch (e) {
       Alert.alert('Failed to load', e?.response?.data?.error || 'Please try again');
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }
+  }, []);
 
-  useEffect(() => { load(); }, []);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
-  const filtered = bookings.filter((b) => {
-    const matchFilter =
-      filter === 'All' || b.status?.toLowerCase() === filter.toLowerCase();
-    const q = search.toLowerCase();
-    const matchSearch =
-      !q ||
-      b.serviceId?.name?.toLowerCase().includes(q) ||
-      b.providerId?.name?.toLowerCase().includes(q) ||
-      String(b._id).toLowerCase().includes(q);
-    return matchFilter && matchSearch;
-  });
+  const filtered = useMemo(() => {
+    return bookings.filter((b) => {
+      const matchFilter = filter === 'All' || b.status?.toLowerCase() === filter.toLowerCase();
+      const q = search.toLowerCase();
+      const matchSearch = !q || b.serviceId?.name?.toLowerCase().includes(q) || b.providerId?.name?.toLowerCase().includes(q) || String(b._id).toLowerCase().includes(q);
+      return matchFilter && matchSearch;
+    });
+  }, [bookings, filter, search]);
 
   const isFiltered = filter !== 'All' || search.length > 0;
+
+  const handlePressCard = useCallback((id) => {
+    navigation.navigate('BookingDetail', { bookingId: id });
+  }, [navigation]);
+
+  const renderItem = useCallback(({ item, index }) => (
+    <BookingCard
+      item={item}
+      index={index}
+      onPress={() => handlePressCard(item._id)}
+    />
+  ), [handlePressCard]);
+
+  const handleRefresh = useCallback(() => {
+    load(true);
+  }, [load]);
 
   return (
     <View style={styles.root}>
@@ -262,18 +291,12 @@ export default function BookingHistoryScreen({ navigation }) {
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
-              onRefresh={() => load(true)}
-              colors={['#2874F0']}
-              tintColor="#2874F0"
+              onRefresh={handleRefresh}
+              colors={['#0F172A']}
+              tintColor="#0F172A"
             />
           }
-          renderItem={({ item, index }) => (
-            <BookingCard
-              item={item}
-              index={index}
-              onPress={() => navigation.navigate('BookingDetail', { bookingId: item._id })}
-            />
-          )}
+          renderItem={renderItem}
           ListEmptyComponent={<EmptyState filtered={isFiltered} />}
         />
       )}
@@ -283,121 +306,129 @@ export default function BookingHistoryScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F1F3F6' },
+  root: { flex: 1, backgroundColor: '#F8FAFC' },
 
   // Header
   header: {
-    backgroundColor: '#2874F0',
-    paddingTop: 14,
-    paddingHorizontal: 16,
-    paddingBottom: 14,
-    elevation: 4,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.2,
-    shadowRadius: 4,
+    backgroundColor: '#FFFFFF',
+    paddingTop: 16,
+    paddingHorizontal: 20,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F1F5F9',
   },
-  headerTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
-  headerTitle: { color: '#fff', fontSize: 20, fontWeight: '800', letterSpacing: 0.3 },
+  headerTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
+  headerTitle: { color: '#0F172A', fontSize: 24, fontWeight: '800', letterSpacing: 0.2 },
   headerBadge: {
-    marginLeft: 8, backgroundColor: '#FB641B',
-    borderRadius: 10, paddingHorizontal: 7, paddingVertical: 1,
+    marginLeft: 10, backgroundColor: '#EFF6FF',
+    borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2,
+    borderWidth: 1, borderColor: '#BFDBFE'
   },
-  headerBadgeText: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  headerBadgeText: { color: '#1D4ED8', fontSize: 13, fontWeight: '800' },
 
   // Search
   searchBar: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#fff', borderRadius: 6,
-    paddingHorizontal: 10, paddingVertical: 7,
+    backgroundColor: '#F1F5F9', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 10,
+    borderWidth: 1.5, borderColor: '#E2E8F0',
   },
-  searchIcon: { fontSize: 14, marginRight: 6 },
-  searchInput: { flex: 1, fontSize: 14, color: '#212121', padding: 0 },
-  clearBtn: { fontSize: 13, color: '#888', paddingHorizontal: 4 },
+  searchIcon: { fontSize: 16, marginRight: 8, opacity: 0.6 },
+  searchInput: { flex: 1, fontSize: 15, color: '#334155', padding: 0, fontWeight: '500' },
+  clearBtn: { fontSize: 14, color: '#94A3B8', paddingHorizontal: 6, fontWeight: '800' },
 
   // Filter chips
-  filtersContainer: { paddingHorizontal: 12, paddingVertical: 10, gap: 8 },
+  filtersContainer: { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
   chip: {
-    paddingHorizontal: 14, paddingVertical: 6,
-    borderRadius: 20, backgroundColor: '#fff',
-    borderWidth: 1, borderColor: '#DADADA',
+    paddingHorizontal: 18, paddingVertical: 8,
+    borderRadius: 20, backgroundColor: '#FFFFFF',
+    borderWidth: 1, borderColor: '#E2E8F0',
+    shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1
   },
-  chipActive: { backgroundColor: '#2874F0', borderColor: '#2874F0' },
-  chipText: { fontSize: 13, fontWeight: '600', color: '#444' },
-  chipTextActive: { color: '#fff' },
+  chipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
+  chipText: { fontSize: 13, fontWeight: '700', color: '#64748B' },
+  chipTextActive: { color: '#FFFFFF' },
 
   // Summary strip
-  summaryStrip: { paddingHorizontal: 16, paddingBottom: 6 },
-  summaryText: { fontSize: 12, color: '#666', fontWeight: '500' },
+  summaryStrip: { paddingHorizontal: 20, paddingBottom: 10 },
+  summaryText: { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
 
   // List
-  listContent: { paddingHorizontal: 12, paddingBottom: 24, paddingTop: 4 },
+  listContent: { paddingHorizontal: 16, paddingBottom: 32, paddingTop: 6 },
 
   // Card
   card: {
-    backgroundColor: '#fff', borderRadius: 8, marginBottom: 12,
-    elevation: 2, shadowColor: '#000',
-    shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.08, shadowRadius: 3,
+    backgroundColor: '#FFFFFF', borderRadius: 20, marginBottom: 16,
+    borderWidth: 1, borderColor: '#F1F5F9',
+    shadowColor: '#64748B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 3,
     overflow: 'hidden',
   },
-  cardPressed: { backgroundColor: '#F8F9FF' },
+  cardPressed: { backgroundColor: '#F8FAFC', transform: [{ scale: 0.99 }] },
 
   cardHeader: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 14, paddingTop: 14, paddingBottom: 10,
+    paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14,
   },
   serviceIconWrap: {
-    width: 42, height: 42, borderRadius: 8,
-    backgroundColor: '#EBF1FD', alignItems: 'center', justifyContent: 'center',
+    width: 48, height: 48, borderRadius: 12,
+    backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1, borderColor: '#F1F5F9'
   },
-  serviceIcon: { fontSize: 20 },
-  serviceName: { fontSize: 15, fontWeight: '700', color: '#212121' },
-  bookingId: { fontSize: 11, color: '#888', marginTop: 2, fontWeight: '500' },
+  serviceIcon: { fontSize: 22 },
+  serviceName: { fontSize: 17, fontWeight: '800', color: '#0F172A', letterSpacing: -0.3 },
+  bookingId: { fontSize: 12, color: '#94A3B8', marginTop: 3, fontWeight: '600', letterSpacing: 0.5 },
 
   statusBadge: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 8, paddingVertical: 4, borderRadius: 4,
+    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
   },
-  statusIcon: { fontSize: 10, fontWeight: '800', marginRight: 3 },
-  statusText: { fontSize: 11, fontWeight: '700' },
+  statusIcon: { fontSize: 11, fontWeight: '900', marginRight: 4 },
+  statusText: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.3 },
 
   // Dashed divider
-  dashedDivider: {
-    flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 14, marginBottom: 10, gap: 3,
+  dashedDividerWrapper: {
+    marginHorizontal: 18,
+    marginBottom: 10,
+    overflow: 'hidden',
   },
-  dash: { height: 1, width: 6, backgroundColor: '#E0E0E0', borderRadius: 1 },
+  dashedText: {
+    color: '#E2E8F0',
+    fontSize: 16,
+    letterSpacing: 2,
+    fontWeight: '300',
+  },
 
   // Details
-  detailsRow: { flexDirection: 'row', paddingHorizontal: 14, paddingBottom: 12 },
+  detailsRow: { flexDirection: 'row', paddingHorizontal: 18, paddingBottom: 14 },
   detailBlock: { flex: 1 },
-  detailDivider: { width: 1, backgroundColor: '#EEEEEE', marginHorizontal: 10 },
-  detailLabel: { fontSize: 10, color: '#9E9E9E', fontWeight: '700', letterSpacing: 0.5 },
-  detailValue: { fontSize: 13, color: '#212121', fontWeight: '600', marginTop: 3 },
+  detailDivider: { width: 1, backgroundColor: '#F1F5F9', marginHorizontal: 16 },
+  detailLabel: { fontSize: 10, color: '#94A3B8', fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
+  detailValue: { fontSize: 14, color: '#0F172A', fontWeight: '700' },
 
   // Footer
   cardFooter: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderTopWidth: 1, borderTopColor: '#F5F5F5',
-    paddingHorizontal: 14, paddingVertical: 10,
-    backgroundColor: '#FAFAFA',
+    borderTopWidth: 1, borderTopColor: '#F1F5F9',
+    paddingHorizontal: 18, paddingVertical: 14,
+    backgroundColor: '#F8FAFC',
   },
-  viewDetails: { fontSize: 13, color: '#2874F0', fontWeight: '700' },
+  viewDetails: { fontSize: 13, color: '#3B82F6', fontWeight: '800' },
   rateChip: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#FFF8E1', borderRadius: 4,
-    paddingHorizontal: 8, paddingVertical: 4, gap: 3,
+    backgroundColor: '#FFFBEB', borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 6, gap: 4,
+    borderWidth: 1, borderColor: '#FEF3C7'
   },
-  rateStar: { fontSize: 11, color: '#F57F17' },
-  rateText: { fontSize: 11, color: '#F57F17', fontWeight: '700' },
+  rateStar: { fontSize: 13, color: '#F59E0B' },
+  rateText: { fontSize: 12, color: '#D97706', fontWeight: '800' },
 
   // Loading skeletons
-  loadingWrap: { padding: 12, gap: 12 },
-  skeleton: { height: 130, borderRadius: 8, backgroundColor: '#E0E0E0' },
+  loadingWrap: { padding: 16, gap: 16 },
+  skeleton: { height: 160, borderRadius: 16, backgroundColor: '#E2E8F0' },
 
   // Empty
-  emptyWrap: { alignItems: 'center', paddingTop: 60, paddingHorizontal: 32 },
-  emptyIllustration: { fontSize: 64, marginBottom: 16 },
-  emptyTitle: { fontSize: 17, fontWeight: '700', color: '#212121', marginBottom: 8, textAlign: 'center' },
-  emptySubtitle: { fontSize: 13, color: '#757575', textAlign: 'center', lineHeight: 20 },
+  emptyWrap: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
+  emptyIllustration: { fontSize: 72, marginBottom: 20 },
+  emptyTitle: { fontSize: 19, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
+  emptySubtitle: { fontSize: 15, color: '#64748B', textAlign: 'center', lineHeight: 22, fontWeight: '500' },
 });

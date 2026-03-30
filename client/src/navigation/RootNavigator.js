@@ -14,6 +14,7 @@ import BookingDetailScreen from '../screens/BookingDetailScreen';
 import BookingHistoryScreen from '../screens/BookingHistoryScreen';
 import ReviewScreen from '../screens/ReviewScreen';
 import WrongRoleScreen from '../screens/WrongRoleScreen';
+import MapSelectionScreen from '../screens/MapSelectionScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -61,6 +62,11 @@ export default function RootNavigator() {
             options={{ title: 'Your Bookings' }}
           />
           <Stack.Screen name="Review" component={wrapWithLayout(ReviewScreen)} options={{ title: 'Leave a Review' }} />
+          <Stack.Screen 
+            name="MapSelectionScreen" 
+            component={wrapWithLayout(MapSelectionScreen)} 
+            options={{ title: 'Select Location' }} 
+          />
         </>
         )
       ) : (

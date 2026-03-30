@@ -80,8 +80,19 @@ export default function BookServiceScreen({ route, navigation }) {
 
   const [locationText, setLocationText] = useState('XYZ College');
   const [locationFocused, setLocationFocused] = useState(false);
+  const [mapCoords, setMapCoords] = useState(null);
+
   const [note, setNote] = useState('');
   const [noteFocused, setNoteFocused] = useState(false);
+
+  useEffect(() => {
+    if (route.params?.selectedAddress) {
+      setLocationText(route.params.selectedAddress);
+    }
+    if (route.params?.selectedCoords) {
+      setMapCoords(route.params.selectedCoords);
+    }
+  }, [route.params?.selectedAddress, route.params?.selectedCoords]);
 
   const slots = useMemo(generateSlots, []);
   const [selectedSlot, setSelectedSlot] = useState(slots[0]?.toISOString() || null);
@@ -107,6 +118,7 @@ export default function BookServiceScreen({ route, navigation }) {
     navigation.navigate('ProviderList', {
       serviceId,
       locationText: locationText.trim(),
+      coordinates: mapCoords,
       scheduledAt: selectedSlot,
       note: note.trim(),
     });
@@ -169,6 +181,16 @@ export default function BookServiceScreen({ route, navigation }) {
                 </TouchableOpacity>
               )}
             </View>
+
+            <TouchableOpacity 
+              style={styles.openMapBtn} 
+              onPress={() => navigation.navigate('MapSelectionScreen', { returnTo: 'BookService' })}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.openMapIcon}>🗺️</Text>
+              <Text style={styles.openMapText}>Choose location on Map</Text>
+            </TouchableOpacity>
+
             <Text style={styles.locationHint}>
               🔵 Providers near this location will be shown
             </Text>
@@ -347,7 +369,15 @@ const styles = StyleSheet.create({
   inputPinIcon: { fontSize: 16, marginRight: 8 },
   input: { flex: 1, fontSize: 14, color: '#1C1917', padding: 0 },
   clearIcon: { fontSize: 13, color: '#A8A29E', paddingLeft: 6 },
-  locationHint: { fontSize: 11, color: '#78716C', marginTop: 8, fontWeight: '500' },
+  
+  openMapBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#FFF7ED', borderRadius: 12, paddingVertical: 12,
+    marginTop: 12, borderWidth: 1, borderColor: '#FED7AA'
+  },
+  openMapIcon: { fontSize: 16, marginRight: 6 },
+  openMapText: { fontSize: 13, color: ORANGE_DARK, fontWeight: '700' },
+  locationHint: { fontSize: 11, color: '#78716C', marginTop: 12, fontWeight: '500' },
 
   // Note
   noteWrap: { alignItems: 'flex-start' },

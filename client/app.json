@@ -26,6 +26,19 @@
     },
     "web": {
       "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+        "@rnmapbox/maps",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow QuickSphere to use your location to find nearby services and providers.",
+          "locationAlwaysPermission": "Allow QuickSphere to use your location to find nearby services and providers."
+        }
+      ]
+    ],
+    "extra": {
+      "MAPBOX_TOKEN": "${MAPBOX_TOKEN}"
     }
   }
 }
