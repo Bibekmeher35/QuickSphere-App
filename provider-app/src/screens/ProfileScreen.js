@@ -1,17 +1,60 @@
 import React, { useCallback, useState } from 'react';
 import {
-  Alert, RefreshControl, ScrollView,
+  Alert, Modal, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Switch, Text, TouchableOpacity, View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
-export default function ProfileScreen({ navigation }) {
+// Custom confirmation modal for web (where Alert.alert doesn't support buttons)
+function LogoutConfirmModal({ visible, onCancel, onConfirm }) {
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+      <View style={modal.overlay}>
+        <View style={modal.card}>
+          <Text style={modal.title}>Sign Out</Text>
+          <Text style={modal.message}>Are you sure you want to sign out?</Text>
+          <View style={modal.buttons}>
+            <Pressable style={[modal.btn, modal.cancelBtn]} onPress={onCancel}>
+              <Text style={modal.cancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[modal.btn, modal.confirmBtn]} onPress={onConfirm}>
+              <Text style={modal.confirmText}>Sign Out</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const modal = StyleSheet.create({
+  overlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  card: {
+    backgroundColor: '#fff', borderRadius: 16, padding: 24,
+    width: '80%', maxWidth: 340,
+    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 20, elevation: 10,
+  },
+  title: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginBottom: 8 },
+  message: { fontSize: 14, color: '#64748b', lineHeight: 20, marginBottom: 20 },
+  buttons: { flexDirection: 'row', gap: 10 },
+  btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  cancelBtn: { backgroundColor: '#f1f5f9' },
+  cancelText: { color: '#475569', fontWeight: '700', fontSize: 14 },
+  confirmBtn: { backgroundColor: '#DC2626' },
+  confirmText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+});
+
+export default function ProfileScreen() {
   const { user, logout } = useAuth();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -26,10 +69,8 @@ export default function ProfileScreen({ navigation }) {
   }, []);
 
   React.useEffect(() => {
-    const unsub = navigation.addListener('focus', load);
     load();
-    return unsub;
-  }, [navigation, load]);
+  }, [load]);
 
   async function toggleAvailability() {
     if (!profile) return;
@@ -45,113 +86,127 @@ export default function ProfileScreen({ navigation }) {
   }
 
   async function performLogout() {
+    setShowLogoutModal(false);
     try {
       await logout();
-      navigation.reset({ index: 0, routes: [{ name: 'Auth' }] });
-    } catch {
-      Alert.alert('Sign Out Failed', 'Please try again.');
+      // RootNavigator will automatically show the Auth screen
+      // when token becomes null — no manual navigation needed.
+    } catch (e) {
+      console.warn('Logout error:', e);
     }
   }
 
   function confirmLogout() {
-    Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-      { text: 'Cancel', style: 'cancel' },
-      { text: 'Sign Out', style: 'destructive', onPress: performLogout },
-    ]);
+    if (Platform.OS === 'web') {
+      setShowLogoutModal(true);
+    } else {
+      Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Sign Out', style: 'destructive', onPress: performLogout },
+      ]);
+    }
   }
 
   const initials = (user?.name || 'P').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
   return (
-    <ScrollView
-      contentContainerStyle={s.wrap}
-      refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#0d9488" />}
-    >
-      {/* Avatar + name */}
-      <View style={s.avatarSection}>
-        <LinearGradient colors={['#0d9488', '#0f766e']} style={s.avatar}>
-          <Text style={s.avatarText}>{initials}</Text>
-        </LinearGradient>
-        <Text style={s.name}>{user?.name || '—'}</Text>
-        <Text style={s.email}>{user?.email || '—'}</Text>
+    <>
+      <ScrollView
+        contentContainerStyle={s.wrap}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#0d9488" />}
+      >
+        {/* Avatar + name */}
+        <View style={s.avatarSection}>
+          <LinearGradient colors={['#0d9488', '#0f766e']} style={s.avatar}>
+            <Text style={s.avatarText}>{initials}</Text>
+          </LinearGradient>
+          <Text style={s.name}>{user?.name || '—'}</Text>
+          <Text style={s.email}>{user?.email || '—'}</Text>
+          {profile && (
+            <View style={[s.approvalBadge, profile.approved ? s.approvedBadge : s.pendingBadge]}>
+              <Text style={[s.approvalText, profile.approved ? s.approvedText : s.pendingText]}>
+                {profile.approved ? '✅ Approved Provider' : '⏳ Pending Approval'}
+              </Text>
+            </View>
+          )}
+        </View>
+
+        {/* Availability toggle */}
         {profile && (
-          <View style={[s.approvalBadge, profile.approved ? s.approvedBadge : s.pendingBadge]}>
-            <Text style={[s.approvalText, profile.approved ? s.approvedText : s.pendingText]}>
-              {profile.approved ? '✅ Approved Provider' : '⏳ Pending Approval'}
-            </Text>
+          <View style={s.card}>
+            <View style={s.cardRow}>
+              <View>
+                <Text style={s.cardTitle}>Availability</Text>
+                <Text style={s.cardSub}>{profile.available ? 'You are accepting new jobs' : 'You are not accepting jobs'}</Text>
+              </View>
+              <Switch
+                value={!!profile.available}
+                onValueChange={toggleAvailability}
+                disabled={toggling}
+                trackColor={{ false: '#e2e8f0', true: '#0d9488' }}
+                thumbColor={profile.available ? '#fff' : '#f4f3f4'}
+              />
+            </View>
           </View>
         )}
-      </View>
 
-      {/* Availability toggle */}
-      {profile && (
-        <View style={s.card}>
-          <View style={s.cardRow}>
-            <View>
-              <Text style={s.cardTitle}>Availability</Text>
-              <Text style={s.cardSub}>{profile.available ? 'You are accepting new jobs' : 'You are not accepting jobs'}</Text>
+        {/* Skills */}
+        {profile?.skills?.length > 0 && (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Skills</Text>
+            <View style={s.skillsWrap}>
+              {profile.skills.map((sk, i) => (
+                <View key={i} style={s.skillChip}>
+                  <Text style={s.skillText}>{sk}</Text>
+                </View>
+              ))}
             </View>
-            <Switch
-              value={!!profile.available}
-              onValueChange={toggleAvailability}
-              disabled={toggling}
-              trackColor={{ false: '#e2e8f0', true: '#0d9488' }}
-              thumbColor={profile.available ? '#fff' : '#f4f3f4'}
-            />
           </View>
-        </View>
-      )}
+        )}
 
-      {/* Skills */}
-      {profile?.skills?.length > 0 && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Skills</Text>
-          <View style={s.skillsWrap}>
-            {profile.skills.map((sk, i) => (
-              <View key={i} style={s.skillChip}>
-                <Text style={s.skillText}>{sk}</Text>
+        {/* Service area */}
+        {profile?.locationText && (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Service Area</Text>
+            <Text style={s.cardVal}>📍 {profile.locationText}</Text>
+          </View>
+        )}
+
+        {/* Stats */}
+        {profile && (
+          <View style={s.card}>
+            <Text style={s.cardTitle}>Quick Stats</Text>
+            <View style={s.statsRow}>
+              <View style={s.statItem}>
+                <Text style={s.statVal}>{profile.totalJobs ?? 0}</Text>
+                <Text style={s.statLabel}>Total Jobs</Text>
               </View>
-            ))}
-          </View>
-        </View>
-      )}
-
-      {/* Service area */}
-      {profile?.locationText && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Service Area</Text>
-          <Text style={s.cardVal}>📍 {profile.locationText}</Text>
-        </View>
-      )}
-
-      {/* Stats */}
-      {profile && (
-        <View style={s.card}>
-          <Text style={s.cardTitle}>Quick Stats</Text>
-          <View style={s.statsRow}>
-            <View style={s.statItem}>
-              <Text style={s.statVal}>{profile.totalJobs ?? 0}</Text>
-              <Text style={s.statLabel}>Total Jobs</Text>
-            </View>
-            <View style={s.statDivider} />
-            <View style={s.statItem}>
-              <Text style={s.statVal}>₹{profile.totalEarnings ?? 0}</Text>
-              <Text style={s.statLabel}>Earned</Text>
-            </View>
-            <View style={s.statDivider} />
-            <View style={s.statItem}>
-              <Text style={s.statVal}>{profile.rating ? profile.rating.toFixed(1) : '—'}</Text>
-              <Text style={s.statLabel}>Rating</Text>
+              <View style={s.statDivider} />
+              <View style={s.statItem}>
+                <Text style={s.statVal}>₹{profile.totalEarnings ?? 0}</Text>
+                <Text style={s.statLabel}>Earned</Text>
+              </View>
+              <View style={s.statDivider} />
+              <View style={s.statItem}>
+                <Text style={s.statVal}>{profile.rating ? profile.rating.toFixed(1) : '—'}</Text>
+                <Text style={s.statLabel}>Rating</Text>
+              </View>
             </View>
           </View>
-        </View>
-      )}
+        )}
 
-      {/* Logout */}
-      <TouchableOpacity style={s.logoutBtn} onPress={confirmLogout} activeOpacity={0.8}>
-        <Text style={s.logoutText}>Sign Out</Text>
-      </TouchableOpacity>
-    </ScrollView>
+        {/* Logout */}
+        <TouchableOpacity style={s.logoutBtn} onPress={confirmLogout} activeOpacity={0.8}>
+          <Text style={s.logoutText}>Sign Out</Text>
+        </TouchableOpacity>
+      </ScrollView>
+
+      <LogoutConfirmModal
+        visible={showLogoutModal}
+        onCancel={() => setShowLogoutModal(false)}
+        onConfirm={performLogout}
+      />
+    </>
   );
 }
 

@@ -1,6 +1,6 @@
-import React from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { CommonActions, useNavigation, useRoute } from '@react-navigation/native';
+import React, { useState } from 'react';
+import { Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 
 const TABS = [
@@ -20,10 +20,53 @@ function Tab({ icon, label, active, onPress }) {
   );
 }
 
+// Custom confirmation modal for web (where Alert.alert doesn't support buttons)
+function LogoutConfirmModal({ visible, onCancel, onConfirm }) {
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+      <View style={m.overlay}>
+        <View style={m.card}>
+          <Text style={m.title}>Sign Out</Text>
+          <Text style={m.message}>Are you sure you want to sign out?</Text>
+          <View style={m.buttons}>
+            <Pressable style={[m.btn, m.cancelBtn]} onPress={onCancel}>
+              <Text style={m.cancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[m.btn, m.confirmBtn]} onPress={onConfirm}>
+              <Text style={m.confirmText}>Sign Out</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
+const m = StyleSheet.create({
+  overlay: {
+    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  card: {
+    backgroundColor: '#fff', borderRadius: 16, padding: 24,
+    width: '80%', maxWidth: 340,
+    shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 20, elevation: 10,
+  },
+  title: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginBottom: 8 },
+  message: { fontSize: 14, color: '#64748b', lineHeight: 20, marginBottom: 20 },
+  buttons: { flexDirection: 'row', gap: 10 },
+  btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  cancelBtn: { backgroundColor: '#f1f5f9' },
+  cancelText: { color: '#475569', fontWeight: '700', fontSize: 14 },
+  confirmBtn: { backgroundColor: '#DC2626' },
+  confirmText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+});
+
 export default function ProviderBottomNav() {
   const navigation = useNavigation();
   const route = useRoute();
   const { logout } = useAuth();
+  const [showLogoutModal, setShowLogoutModal] = useState(false);
 
   function isActive(tabName) {
     if (tabName === 'ProviderBookings') return route.name === 'ProviderBookings' || route.name === 'ProviderBookingDetail';
@@ -31,42 +74,52 @@ export default function ProviderBottomNav() {
   }
 
   async function performLogout() {
+    setShowLogoutModal(false);
     try {
       await logout();
-      navigation.dispatch(
-        CommonActions.reset({
-          index: 0,
-          routes: [{ name: 'Auth' }],
-        })
-      );
-    } catch {
-      Alert.alert('Sign Out Failed', 'Please try again.');
+      // RootNavigator will automatically show the Auth screen
+      // when token becomes null — no manual navigation needed.
+    } catch (e) {
+      console.warn('Logout error:', e);
+      // Even if there's an error, the token should be cleared
     }
   }
 
   function handlePress(tabName) {
     if (tabName === 'Logout') {
-      Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
-        { text: 'Cancel', style: 'cancel' },
-        { text: 'Sign Out', style: 'destructive', onPress: performLogout },
-      ]);
+      if (Platform.OS === 'web') {
+        // Use custom modal on web since Alert.alert buttons don't work well
+        setShowLogoutModal(true);
+      } else {
+        Alert.alert('Sign Out', 'Are you sure you want to sign out?', [
+          { text: 'Cancel', style: 'cancel' },
+          { text: 'Sign Out', style: 'destructive', onPress: performLogout },
+        ]);
+      }
     } else {
       navigation.navigate(tabName);
     }
   }
 
   return (
-    <View style={s.wrap}>
-      {TABS.map(t => (
-        <Tab
-          key={t.name}
-          icon={t.icon}
-          label={t.label}
-          active={isActive(t.name)}
-          onPress={() => handlePress(t.name)}
-        />
-      ))}
-    </View>
+    <>
+      <View style={s.wrap}>
+        {TABS.map(t => (
+          <Tab
+            key={t.name}
+            icon={t.icon}
+            label={t.label}
+            active={isActive(t.name)}
+            onPress={() => handlePress(t.name)}
+          />
+        ))}
+      </View>
+      <LogoutConfirmModal
+        visible={showLogoutModal}
+        onCancel={() => setShowLogoutModal(false)}
+        onConfirm={performLogout}
+      />
+    </>
   );
 }
 

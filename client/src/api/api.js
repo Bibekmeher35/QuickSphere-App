@@ -1,7 +1,10 @@
 import axios from 'axios';
+import { Platform } from 'react-native';
 
-// MVP: change this constant to your deployed backend base URL as needed.
-const API_BASE_URL = 'http://localhost:5001';
+// For physical device: use your computer's IP address
+// For Android emulator: use 10.0.2.2
+// For iOS simulator: use localhost
+const API_BASE_URL = 'http://10.168.65.110:5001';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

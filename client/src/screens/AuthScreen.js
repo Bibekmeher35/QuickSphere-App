@@ -1,7 +1,6 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import {
   Animated,
-  Dimensions,
   KeyboardAvoidingView,
   Platform,
   Pressable,
@@ -16,9 +15,6 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { useAuth } from '../context/AuthContext';
 
-const { width, height } = Dimensions.get('window');
-
-// ── Icon primitives (no extra lib needed) ──────────────────────────────────
 const EyeIcon = ({ visible }) => (
   <View style={iconStyles.wrap}>
     <View style={[iconStyles.eye, !visible && iconStyles.eyeSlash]} />
@@ -28,12 +24,7 @@ const EyeIcon = ({ visible }) => (
 
 const iconStyles = StyleSheet.create({
   wrap: { width: 20, height: 20, justifyContent: 'center', alignItems: 'center' },
-  eye: {
-    width: 18, height: 12,
-    borderRadius: 9,
-    borderWidth: 2,
-    borderColor: '#8B929E',
-  },
+  eye: { width: 18, height: 12, borderRadius: 9, borderWidth: 2, borderColor: '#8B929E' },
   eyeSlash: { opacity: 0.4 },
   slashLine: {
     position: 'absolute',
@@ -44,38 +35,43 @@ const iconStyles = StyleSheet.create({
   },
 });
 
-// ── Floating label input ────────────────────────────────────────────────────
-function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
-  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+// ── Highly Optimized FloatInput (100% GPU Animated) ──────────────────────────
+const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
   const [focused, setFocused] = useState(false);
+  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const hasValue = !!value;
 
-  const handleFocus = () => {
-    setFocused(true);
-    Animated.timing(anim, { toValue: 1, duration: 180, useNativeDriver: false }).start();
-  };
-  const handleBlur = () => {
-    setFocused(false);
-    if (!value) Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: false }).start();
-  };
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: focused || hasValue ? 1 : 0,
+      duration: 150,
+      useNativeDriver: true, // GPU only, no layout recalculations!
+    }).start();
+  }, [focused, hasValue, anim]);
 
-  const labelTop = anim.interpolate({ inputRange: [0, 1], outputRange: [18, 6] });
-  const labelSize = anim.interpolate({ inputRange: [0, 1], outputRange: [15, 11] });
-  const labelColor = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: ['#9CA3AF', focused ? '#2563EB' : '#6B7280'],
-  });
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [16, -2] });
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] });
+  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
 
   return (
-    <View style={[floatStyles.container, focused && floatStyles.focused]}>
-      <Animated.Text style={[floatStyles.label, { top: labelTop, fontSize: labelSize, color: labelColor }]}>
+    <View style={[floatStyles.box, focused && floatStyles.boxFocused]}>
+      <Animated.Text
+        style={[
+          floatStyles.label,
+          {
+            color: focused ? '#2563EB' : '#9CA3AF',
+            transform: [{ translateY }, { translateX }, { scale }],
+          }
+        ]}
+      >
         {label}
       </Animated.Text>
       <View style={floatStyles.row}>
         <TextInput
           value={value}
           onChangeText={onChangeText}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize || 'none'}
@@ -86,47 +82,53 @@ function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType,
       </View>
     </View>
   );
-}
+});
 
 const floatStyles = StyleSheet.create({
-  container: {
+  box: {
+    height: 56,
     borderWidth: 1.5,
     borderColor: '#E5E7EB',
     borderRadius: 14,
     paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 4,
     backgroundColor: '#FAFAFA',
-    minHeight: 62,
     justifyContent: 'center',
+    overflow: 'hidden',
   },
-  focused: {
+  boxFocused: {
     borderColor: '#2563EB',
     backgroundColor: '#fff',
+    elevation: 2,
     shadowColor: '#2563EB',
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
+    shadowOpacity: 0.1,
+    shadowRadius: 5,
     shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
   },
   label: {
     position: 'absolute',
     left: 16,
+    top: 0,
+    fontSize: 15,
     fontFamily: Platform.OS === 'ios' ? 'SF Pro Text' : 'sans-serif',
-    letterSpacing: 0.1,
+    letterSpacing: 0.2,
   },
-  row: { flexDirection: 'row', alignItems: 'center', paddingTop: 14 },
+  row: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: 12,
+  },
   input: {
     flex: 1,
     fontSize: 15,
     color: '#111827',
-    paddingVertical: 4,
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Text' : 'sans-serif',
+    padding: 0,
+    margin: 0,
+    height: 24,
   },
-  right: { paddingLeft: 8 },
+  right: { paddingLeft: 8, justifyContent: 'center' },
 });
 
-// ── Main screen ─────────────────────────────────────────────────────────────
+
 export default function AuthScreen({ navigation }) {
   const { login, register } = useAuth();
 
@@ -156,7 +158,7 @@ export default function AuthScreen({ navigation }) {
     ]).start();
   }, []);
 
-  function switchMode(next) {
+  const switchMode = useCallback((next) => {
     if (next === mode) return;
     Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
       setMode(next);
@@ -164,9 +166,9 @@ export default function AuthScreen({ navigation }) {
       setName(''); setEmail(''); setPhone(''); setPassword(''); setConfirmPassword('');
       Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
     });
-  }
+  }, [mode, fadeAnim]);
 
-  function triggerShake() {
+  const triggerShake = useCallback(() => {
     shakeAnim.setValue(0);
     Animated.sequence([
       Animated.timing(shakeAnim, { toValue: 8, duration: 60, useNativeDriver: true }),
@@ -175,9 +177,9 @@ export default function AuthScreen({ navigation }) {
       Animated.timing(shakeAnim, { toValue: -6, duration: 50, useNativeDriver: true }),
       Animated.timing(shakeAnim, { toValue: 0, duration: 40, useNativeDriver: true }),
     ]).start();
-  }
+  }, [shakeAnim]);
 
-  async function onSubmit() {
+  const onSubmit = useCallback(async () => {
     setFormError('');
     try {
       setLoading(true);
@@ -191,14 +193,36 @@ export default function AuthScreen({ navigation }) {
       }
       navigation.reset({ index: 0, routes: [{ name: 'Category' }] });
     } catch (e) {
-      setFormError(e?.response?.data?.error || 'Invalid credentials. Please try again.');
+      console.error('Auth error:', e);
+      let errorMsg = 'Something went wrong. Please try again.';
+      if (e?.response?.data?.error) {
+        errorMsg = e.response.data.error;
+      } else if (e?.message?.includes('Network Error') || e?.code === 'ECONNABORTED') {
+        errorMsg = 'Cannot connect to server. Make sure backend is running.';
+      }
+      setFormError(errorMsg);
       triggerShake();
     } finally {
       setLoading(false);
     }
-  }
+  }, [mode, email, password, name, phone, confirmPassword, login, register, triggerShake, navigation]);
 
   const isLogin = mode === 'login';
+
+  const toggleShowPassword = useCallback(() => setShowPassword(v => !v), []);
+  const toggleShowConfirmPassword = useCallback(() => setShowConfirmPassword(v => !v), []);
+
+  const passwordElement = useMemo(() => (
+    <Pressable onPress={toggleShowPassword} hitSlop={12}>
+      <EyeIcon visible={showPassword} />
+    </Pressable>
+  ), [showPassword, toggleShowPassword]);
+
+  const confirmPasswordElement = useMemo(() => (
+    <Pressable onPress={toggleShowConfirmPassword} hitSlop={12}>
+      <EyeIcon visible={showConfirmPassword} />
+    </Pressable>
+  ), [showConfirmPassword, toggleShowConfirmPassword]);
 
   return (
     <View style={styles.root}>
@@ -276,18 +300,14 @@ export default function AuthScreen({ navigation }) {
                 </>
               )}
 
-              <FloatInput label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" />
+              <FloatInput label="Email Address" value={email} onChangeText={setEmail} keyboardType="email-address" />
 
               <FloatInput
                 label="Password"
                 value={password}
                 onChangeText={setPassword}
                 secureTextEntry={!showPassword}
-                rightElement={
-                  <Pressable onPress={() => setShowPassword(v => !v)} hitSlop={8}>
-                    <EyeIcon visible={showPassword} />
-                  </Pressable>
-                }
+                rightElement={passwordElement}
               />
 
               {!isLogin && (
@@ -296,11 +316,7 @@ export default function AuthScreen({ navigation }) {
                   value={confirmPassword}
                   onChangeText={setConfirmPassword}
                   secureTextEntry={!showConfirmPassword}
-                  rightElement={
-                    <Pressable onPress={() => setShowConfirmPassword(v => !v)} hitSlop={8}>
-                      <EyeIcon visible={showConfirmPassword} />
-                    </Pressable>
-                  }
+                  rightElement={confirmPasswordElement}
                 />
               )}
 

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import {
   Animated,
   KeyboardAvoidingView,
@@ -33,31 +33,41 @@ const iconS = StyleSheet.create({
   },
 });
 
-// ── Floating label input ────────────────────────────────────────────────────
-function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
-  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+// ── Highly Optimized FloatInput (100% GPU Animated) ──────────────────────────
+const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
   const [focused, setFocused] = useState(false);
+  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+  const hasValue = !!value;
 
-  const up = () => {
-    setFocused(true);
-    Animated.timing(anim, { toValue: 1, duration: 180, useNativeDriver: false }).start();
-  };
-  const down = () => {
-    setFocused(false);
-    if (!value) Animated.timing(anim, { toValue: 0, duration: 180, useNativeDriver: false }).start();
-  };
+  useEffect(() => {
+    Animated.timing(anim, {
+      toValue: focused || hasValue ? 1 : 0,
+      duration: 150,
+      useNativeDriver: true, // GPU only, no layout recalculations!
+    }).start();
+  }, [focused, hasValue, anim]);
+
+  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [16, -2] });
+  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] });
+  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
 
   return (
     <View style={[fS.box, focused && fS.boxFocused]}>
-      <Animated.Text style={[fS.label, {
-        top: anim.interpolate({ inputRange: [0, 1], outputRange: [18, 6] }),
-        fontSize: anim.interpolate({ inputRange: [0, 1], outputRange: [15, 11] }),
-        color: anim.interpolate({ inputRange: [0, 1], outputRange: ['#9CA3AF', focused ? '#0d9488' : '#6B7280'] }),
-      }]}>{label}</Animated.Text>
+      <Animated.Text
+        style={[
+          fS.label,
+          {
+            color: focused ? '#0d9488' : '#9CA3AF',
+            transform: [{ translateY }, { translateX }, { scale }],
+          }
+        ]}
+      >
+        {label}
+      </Animated.Text>
       <View style={fS.row}>
         <TextInput
           value={value} onChangeText={onChangeText}
-          onFocus={up} onBlur={down}
+          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize || 'none'}
@@ -67,26 +77,27 @@ function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType,
       </View>
     </View>
   );
-}
+});
+
 const fS = StyleSheet.create({
   box: {
-    borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 14,
-    paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4,
-    backgroundColor: '#FAFAFA', minHeight: 62, justifyContent: 'center',
+    height: 56, borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 14,
+    paddingHorizontal: 16, backgroundColor: '#FAFAFA', justifyContent: 'center', overflow: 'hidden',
   },
   boxFocused: {
     borderColor: '#0d9488', backgroundColor: '#fff',
     shadowColor: '#0d9488', shadowOpacity: 0.15, shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
-  label: { position: 'absolute', left: 16 },
-  row: { flexDirection: 'row', alignItems: 'center', paddingTop: 14 },
-  input: { flex: 1, fontSize: 15, color: '#111827', paddingVertical: 4 },
-  right: { paddingLeft: 8 },
+  label: { position: 'absolute', left: 16, top: 0, fontSize: 15, letterSpacing: 0.2 },
+  row: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
+  input: { flex: 1, fontSize: 15, color: '#111827', padding: 0, margin: 0, height: 24 },
+  right: { paddingLeft: 8, justifyContent: 'center' },
 });
 
 // ── Main screen ─────────────────────────────────────────────────────────────
 export default function ProviderAuthScreen({ navigation }) {
+  console.log("Rendering ProviderAuthScreen");
   const { login, register } = useAuth();
   const [mode, setMode] = useState('login');
   const [name, setName] = useState('');
@@ -113,16 +124,16 @@ export default function ProviderAuthScreen({ navigation }) {
     ]).start();
   }, []);
 
-  function switchMode(next) {
+  const switchMode = useCallback((next) => {
     if (next === mode) return;
     Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
       setMode(next); setErr('');
       setName(''); setEmail(''); setPhone(''); setPassword(''); setConfirm('');
       Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
     });
-  }
+  }, [mode, fadeAnim]);
 
-  function shake() {
+  const shake = useCallback(() => {
     shakeAnim.setValue(0);
     Animated.sequence([
       Animated.timing(shakeAnim, { toValue: 8, duration: 60, useNativeDriver: true }),
@@ -131,9 +142,9 @@ export default function ProviderAuthScreen({ navigation }) {
       Animated.timing(shakeAnim, { toValue: -6, duration: 50, useNativeDriver: true }),
       Animated.timing(shakeAnim, { toValue: 0, duration: 40, useNativeDriver: true }),
     ]).start();
-  }
+  }, [shakeAnim]);
 
-  async function onSubmit() {
+  const onSubmit = useCallback(async () => {
     setErr('');
     setLoading(true);
     try {
@@ -151,16 +162,31 @@ export default function ProviderAuthScreen({ navigation }) {
           locationText: locationText.trim(),
         });
       }
-      navigation.reset({ index: 0, routes: [{ name: 'ProviderBookings' }] });
+// Navigation is handled automatically by RootNavigator based on the token state.
     } catch (e) {
       setErr(e?.response?.data?.error || 'Something went wrong. Try again.');
       shake();
     } finally {
       setLoading(false);
     }
-  }
+  }, [mode, email, password, name, locationText, confirm, phone, skills, login, register, shake]);
 
   const isLogin = mode === 'login';
+
+  const toggleShowPw = useCallback(() => setShowPw(v => !v), []);
+  const toggleShowCf = useCallback(() => setShowCf(v => !v), []);
+
+  const pwElement = useMemo(() => (
+    <Pressable onPress={toggleShowPw} hitSlop={8}>
+      <EyeIcon visible={showPw} />
+    </Pressable>
+  ), [showPw, toggleShowPw]);
+
+  const cfElement = useMemo(() => (
+    <Pressable onPress={toggleShowCf} hitSlop={8}>
+      <EyeIcon visible={showCf} />
+    </Pressable>
+  ), [showCf, toggleShowCf]);
 
   return (
     <View style={s.root}>
@@ -225,22 +251,14 @@ export default function ProviderAuthScreen({ navigation }) {
               <FloatInput
                 label="Password" value={password} onChangeText={setPassword}
                 secureTextEntry={!showPw}
-                rightElement={
-                  <Pressable onPress={() => setShowPw(v => !v)} hitSlop={8}>
-                    <EyeIcon visible={showPw} />
-                  </Pressable>
-                }
+                rightElement={pwElement}
               />
 
               {!isLogin && (
                 <FloatInput
                   label="Confirm Password" value={confirm} onChangeText={setConfirm}
                   secureTextEntry={!showCf}
-                  rightElement={
-                    <Pressable onPress={() => setShowCf(v => !v)} hitSlop={8}>
-                      <EyeIcon visible={showCf} />
-                    </Pressable>
-                  }
+                  rightElement={cfElement}
                 />
               )}
 

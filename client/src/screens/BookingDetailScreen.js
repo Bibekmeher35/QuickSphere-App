@@ -241,6 +241,13 @@ export default function BookingDetailScreen({ route, navigation }) {
         setPaying(false);
         return Alert.alert('Payment error', 'Could not start checkout. Check Razorpay keys on the server.');
       }
+      if (Platform.OS === 'web') {
+        setPaying(false);
+        // On web, you'd typically load Razorpay's checkout script dynamically
+        // and use window.Razorpay. For now, we alert the user.
+        return Alert.alert('Platform Not Supported', 'Paying via Razorpay in this app is currently not supported on the web platform. Please use the mobile app.');
+      }
+
       openCheckout(
         {
           key: keyId, amount, currency, order_id: orderId,
