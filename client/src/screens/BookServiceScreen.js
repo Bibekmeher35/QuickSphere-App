@@ -76,15 +76,24 @@ function SectionCard({ children, style }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function BookServiceScreen({ route, navigation }) {
-  const { serviceId, category, serviceName } = route.params || {};
+  // Read service params directly from route.params every time.
+  // These are guaranteed to be present because MapSelectionScreen passes them back.
+  const serviceId = route.params?.serviceId || null;
+  const category = route.params?.category || '';
+  const serviceName = route.params?.serviceName || '';
 
-  const [locationText, setLocationText] = useState('XYZ College');
+  const [locationText, setLocationText] = useState(
+    () => route.params?.selectedAddress || 'XYZ College'
+  );
   const [locationFocused, setLocationFocused] = useState(false);
-  const [mapCoords, setMapCoords] = useState(null);
+  const [mapCoords, setMapCoords] = useState(
+    () => route.params?.selectedCoords || null
+  );
 
   const [note, setNote] = useState('');
   const [noteFocused, setNoteFocused] = useState(false);
 
+  // Sync location when map returns new values (handles re-renders)
   useEffect(() => {
     if (route.params?.selectedAddress) {
       setLocationText(route.params.selectedAddress);
@@ -184,7 +193,12 @@ export default function BookServiceScreen({ route, navigation }) {
 
             <TouchableOpacity 
               style={styles.openMapBtn} 
-              onPress={() => navigation.navigate('MapSelectionScreen', { returnTo: 'BookService' })}
+              onPress={() => navigation.navigate('MapSelectionScreen', {
+                returnTo: 'BookService',
+                serviceId,
+                category,
+                serviceName,
+              })}
               activeOpacity={0.7}
             >
               <Text style={styles.openMapIcon}>🗺️</Text>

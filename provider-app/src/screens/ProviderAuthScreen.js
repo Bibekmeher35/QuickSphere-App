@@ -33,41 +33,51 @@ const iconS = StyleSheet.create({
   },
 });
 
-// ── Highly Optimized FloatInput (100% GPU Animated) ──────────────────────────
+// ── Floating label input ────────────────────────────────────────────────────
 const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
-  const [focused, setFocused] = useState(false);
+  const renderCount = useRef(0);
+  renderCount.current += 1;
+  console.log(`Provider FloatInput [${label}] render #${renderCount.current}`);
+
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
-  const hasValue = !!value;
+  const [focused, setFocused] = useState(false);
+
+  // Stable interpolation nodes — created once, never recreated
+  const labelTop = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [18, 6] })).current;
+  const labelSize = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [15, 11] })).current;
+  const focusedAnim = useRef(new Animated.Value(0)).current;
+  const labelColor = useRef(
+    focusedAnim.interpolate({ inputRange: [0, 1], outputRange: ['#6B7280', '#0d9488'] })
+  ).current;
 
   useEffect(() => {
     Animated.timing(anim, {
-      toValue: focused || hasValue ? 1 : 0,
-      duration: 150,
-      useNativeDriver: true, // GPU only, no layout recalculations!
+      toValue: focused || !!value ? 1 : 0,
+      duration: 180,
+      useNativeDriver: false,
     }).start();
-  }, [focused, hasValue, anim]);
+  }, [focused, value]); // anim is a stable ref, not a dep
 
-  const translateY = anim.interpolate({ inputRange: [0, 1], outputRange: [16, -2] });
-  const scale = anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.85] });
-  const translateX = anim.interpolate({ inputRange: [0, 1], outputRange: [0, -8] });
+  useEffect(() => {
+    Animated.timing(focusedAnim, {
+      toValue: focused ? 1 : 0,
+      duration: 180,
+      useNativeDriver: false,
+    }).start();
+  }, [focused]); // focusedAnim is a stable ref, not a dep
+
+  const up = useCallback(() => setFocused(true), []);
+  const down = useCallback(() => setFocused(false), []);
 
   return (
     <View style={[fS.box, focused && fS.boxFocused]}>
-      <Animated.Text
-        style={[
-          fS.label,
-          {
-            color: focused ? '#0d9488' : '#9CA3AF',
-            transform: [{ translateY }, { translateX }, { scale }],
-          }
-        ]}
-      >
+      <Animated.Text style={[fS.label, { top: labelTop, fontSize: labelSize, color: labelColor }]}>
         {label}
       </Animated.Text>
       <View style={fS.row}>
         <TextInput
           value={value} onChangeText={onChangeText}
-          onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
+          onFocus={up} onBlur={down}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize || 'none'}
@@ -78,21 +88,21 @@ const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, 
     </View>
   );
 });
-
 const fS = StyleSheet.create({
   box: {
-    height: 56, borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 14,
-    paddingHorizontal: 16, backgroundColor: '#FAFAFA', justifyContent: 'center', overflow: 'hidden',
+    borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 14,
+    paddingHorizontal: 16, paddingTop: 6, paddingBottom: 4,
+    backgroundColor: '#FAFAFA', minHeight: 62, justifyContent: 'center',
   },
   boxFocused: {
     borderColor: '#0d9488', backgroundColor: '#fff',
     shadowColor: '#0d9488', shadowOpacity: 0.15, shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
-  label: { position: 'absolute', left: 16, top: 0, fontSize: 15, letterSpacing: 0.2 },
-  row: { flexDirection: 'row', alignItems: 'center', marginTop: 12 },
-  input: { flex: 1, fontSize: 15, color: '#111827', padding: 0, margin: 0, height: 24 },
-  right: { paddingLeft: 8, justifyContent: 'center' },
+  label: { position: 'absolute', left: 16 },
+  row: { flexDirection: 'row', alignItems: 'center', paddingTop: 14 },
+  input: { flex: 1, fontSize: 15, color: '#111827', paddingVertical: 4 },
+  right: { paddingLeft: 8 },
 });
 
 // ── Main screen ─────────────────────────────────────────────────────────────
@@ -162,7 +172,7 @@ export default function ProviderAuthScreen({ navigation }) {
           locationText: locationText.trim(),
         });
       }
-// Navigation is handled automatically by RootNavigator based on the token state.
+      // Navigation is handled automatically by RootNavigator based on the token state.
     } catch (e) {
       setErr(e?.response?.data?.error || 'Something went wrong. Try again.');
       shake();

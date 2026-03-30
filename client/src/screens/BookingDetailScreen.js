@@ -221,10 +221,13 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   useEffect(() => { statusRef.current = booking?.status || null; }, [booking?.status]);
 
-  const canPay =
-    !!booking &&
-    !['Paid', 'Rejected', 'Cancelled'].includes(booking.status || '');
+  // Payment only allowed when provider has completed the work
+  const canPay = booking?.status === 'Completed';
+  // Review only allowed after payment
   const canReview = booking?.status === 'Paid';
+  // Work in progress states
+  const isWaitingProvider = booking?.status === 'Confirmed';
+  const isPending = booking?.status === 'Pending';
 
   const timeline = useMemo(() => {
     return [...(booking?.timeline || [])].sort((a, b) => new Date(a.at) - new Date(b.at));
@@ -394,45 +397,69 @@ export default function BookingDetailScreen({ route, navigation }) {
 
         {/* ── CTA ── */}
         <View style={s.ctaWrap}>
-          {canPay && (
-            <TouchableOpacity
-              onPress={handlePay}
-              disabled={paying}
-              activeOpacity={0.88}
-              style={s.payOuter}
-            >
-              <LinearGradient
-                colors={paying ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
-                start={{ x: 0, y: 0 }}
-                end={{ x: 1, y: 0 }}
-                style={s.payBtn}
-              >
-                <Text style={{ fontSize: 18 }}>💳</Text>
-                <Text style={s.payBtnText}>
-                  {paying ? 'Processing…' : `Pay ₹${booking?.price ?? ''}`}
-                </Text>
-              </LinearGradient>
-            </TouchableOpacity>
+          {isPending && (
+            <View style={[s.statusNotice, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#92400E' }]}>⏳ Awaiting Provider</Text>
+              <Text style={[s.statusNoticeText, { color: '#B45309' }]}>The provider needs to accept your booking.</Text>
+            </View>
           )}
 
-          {/* Payment disclaimer */}
-          {booking && !canReview && (
-            <Text style={s.disclaimer}>
-              Payment is required to confirm this booking. On-site extras (if any) will be
-              charged separately and any overpayment will be adjusted or refunded as per
-              provider policy.
-            </Text>
+          {isWaitingProvider && (
+            <View style={[s.statusNotice, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#1E40AF' }]}>✅ Booking Confirmed</Text>
+              <Text style={[s.statusNoticeText, { color: '#1D4ED8' }]}>The provider has accepted the job and will arrive at the scheduled time. Payment will be unlocked after they complete the work.</Text>
+            </View>
+          )}
+
+          {canPay && (
+            <View style={s.ctaColumn}>
+              <View style={[s.statusNotice, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#065F46' }]}>🏁 Work Completed</Text>
+                <Text style={[s.statusNoticeText, { color: '#059669' }]}>The provider has finished the work. Please complete the payment.</Text>
+              </View>
+              <TouchableOpacity
+                onPress={handlePay}
+                disabled={paying}
+                activeOpacity={0.88}
+                style={s.payOuter}
+              >
+                <LinearGradient
+                  colors={paying ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 0 }}
+                  style={s.payBtn}
+                >
+                  <Text style={{ fontSize: 18 }}>💳</Text>
+                  <Text style={s.payBtnText}>
+                    {paying ? 'Processing…' : `Pay ₹${booking?.price ?? ''}`}
+                  </Text>
+                </LinearGradient>
+              </TouchableOpacity>
+            </View>
+          )}
+
+          {booking?.status === 'Rejected' && (
+            <View style={[s.statusNotice, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#991B1B' }]}>❌ Booking Declined</Text>
+              <Text style={[s.statusNoticeText, { color: '#DC2626' }]}>The provider could not accept your booking.</Text>
+            </View>
           )}
 
           {canReview && (
-            <TouchableOpacity
-              onPress={() => navigation.navigate('Review', { bookingId: bookingId })}
-              activeOpacity={0.8}
-              style={s.reviewBtn}
-            >
-              <Text style={{ fontSize: 18 }}>⭐</Text>
-              <Text style={s.reviewBtnText}>Rate this service</Text>
-            </TouchableOpacity>
+            <View style={s.ctaColumn}>
+              <View style={[s.statusNotice, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#334155' }]}>💳 Payment Received</Text>
+                <Text style={[s.statusNoticeText, { color: '#475569' }]}>Thank you! Your payment is complete. You may now leave a review.</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => navigation.navigate('Review', { bookingId: bookingId })}
+                activeOpacity={0.8}
+                style={s.reviewBtn}
+              >
+                <Text style={{ fontSize: 18 }}>⭐</Text>
+                <Text style={s.reviewBtnText}>Rate this service</Text>
+              </TouchableOpacity>
+            </View>
           )}
         </View>
 
@@ -510,6 +537,10 @@ const s = StyleSheet.create({
   inclText: { fontSize: 14, color: '#1E293B', fontWeight: '600', flex: 1 },
 
   ctaWrap: { paddingHorizontal: 16, gap: 12, marginBottom: 8 },
+  ctaColumn: { width: '100%' },
+  statusNotice: { padding: 16, borderRadius: 16, borderWidth: 1 },
+  statusNoticeTitle: { fontWeight: '900', fontSize: 15, marginBottom: 4 },
+  statusNoticeText: { fontWeight: '600', fontSize: 13, lineHeight: 18 },
   payOuter: {
     borderRadius: 16, overflow: 'hidden',
     shadowColor: '#2563EB', shadowOpacity: 0.3, shadowRadius: 10,

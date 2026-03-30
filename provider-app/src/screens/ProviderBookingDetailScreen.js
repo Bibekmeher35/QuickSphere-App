@@ -1,45 +1,63 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useCallback } from 'react';
 import {
   Alert, ScrollView, StyleSheet, Text,
-  TouchableOpacity, View,
+  TouchableOpacity, View, ActivityIndicator,
+  Pressable,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/api';
 
+// ─── Status configuration ─────────────────────────────────────────────────────
 const STATUS_STEPS = ['Pending', 'Confirmed', 'Completed', 'Paid'];
 
-const STATUS_COLORS = {
-  Pending:   '#F97316',
-  Confirmed: '#3B82F6',
-  Completed: '#22C55E',
-  Paid:      '#10B981',
-  Rejected:  '#EF4444',
+const STATUS_CONFIG = {
+  Pending:   { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳', label: 'Awaiting Your Response' },
+  Confirmed: { color: '#3B82F6', bg: '#EFF6FF', icon: '✓',  label: 'Job Accepted — Complete work' },
+  Completed: { color: '#22C55E', bg: '#F0FDF4', icon: '🏁', label: 'Work Done — Awaiting Payment' },
+  Paid:      { color: '#059669', bg: '#ECFDF5', icon: '💳', label: 'Payment Received' },
+  Rejected:  { color: '#EF4444', bg: '#FEF2F2', icon: '✕',  label: 'Job Declined' },
 };
 
-function Timeline({ status }) {
-  if (status === 'Rejected') return (
-    <View style={tl.wrap}>
-      <View style={[tl.step, { backgroundColor: '#FEF2F2' }]}>
-        <View style={[tl.dot, { backgroundColor: '#EF4444' }]} />
-        <Text style={[tl.label, { color: '#B91C1C' }]}>Rejected</Text>
+// ─── Timeline component ──────────────────────────────────────────────────────
+function ProgressTimeline({ status }) {
+  if (status === 'Rejected') {
+    return (
+      <View style={tl.container}>
+        <View style={[tl.stepWrap, { flex: 1 }]}>
+          <View style={[tl.dot, { backgroundColor: '#EF4444' }]}>
+            <Text style={tl.dotIcon}>✕</Text>
+          </View>
+          <Text style={[tl.stepLabel, { color: '#B91C1C', fontWeight: '800' }]}>Rejected</Text>
+        </View>
       </View>
-    </View>
-  );
+    );
+  }
 
-  const idx = STATUS_STEPS.indexOf(status);
+  const currentIdx = STATUS_STEPS.indexOf(status);
+
   return (
-    <View style={tl.wrap}>
+    <View style={tl.container}>
       {STATUS_STEPS.map((step, i) => {
-        const done = i <= idx;
-        const active = i === idx;
+        const done = i <= currentIdx;
+        const active = i === currentIdx;
+        const cfg = STATUS_CONFIG[step];
         return (
           <React.Fragment key={step}>
-            <View style={[tl.step, done && tl.stepDone, active && tl.stepActive]}>
-              <View style={[tl.dot, { backgroundColor: done ? STATUS_COLORS[step] : '#CBD5E1' }]} />
-              <Text style={[tl.label, done && tl.labelDone]}>{step}</Text>
+            <View style={[tl.stepWrap, active && tl.stepActive]}>
+              <View style={[
+                tl.dot,
+                { backgroundColor: done ? cfg.color : '#E2E8F0' },
+                active && { width: 36, height: 36, borderRadius: 18 }
+              ]}>
+                {done && <Text style={tl.dotIcon}>{cfg.icon}</Text>}
+              </View>
+              <Text style={[
+                tl.stepLabel,
+                done && { color: '#0F172A', fontWeight: '700' },
+                active && { fontWeight: '800' }
+              ]}>{step}</Text>
             </View>
             {i < STATUS_STEPS.length - 1 && (
-              <View style={[tl.line, i < idx && tl.lineDone]} />
+              <View style={[tl.line, i < currentIdx && tl.lineDone]} />
             )}
           </React.Fragment>
         );
@@ -47,179 +65,400 @@ function Timeline({ status }) {
     </View>
   );
 }
+
 const tl = StyleSheet.create({
-  wrap: { flexDirection: 'row', alignItems: 'center', marginVertical: 8 },
-  step: {
-    alignItems: 'center', gap: 4, flex: 1,
-    paddingVertical: 8, borderRadius: 10,
+  container: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8 },
+  stepWrap: {
+    alignItems: 'center', gap: 6, flex: 1,
+    paddingVertical: 8, borderRadius: 12,
   },
-  stepDone: { backgroundColor: '#f0fdf4' },
-  stepActive: { backgroundColor: '#ecfdf5' },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  label: { fontSize: 10, fontWeight: '600', color: '#94a3b8' },
-  labelDone: { color: '#0f766e' },
-  line: { height: 2, width: 8, backgroundColor: '#e2e8f0', marginBottom: 14 },
-  lineDone: { backgroundColor: '#0d9488' },
+  stepActive: { backgroundColor: '#F8FAFC' },
+  dot: {
+    width: 28, height: 28, borderRadius: 14,
+    justifyContent: 'center', alignItems: 'center',
+  },
+  dotIcon: { fontSize: 12, color: '#FFFFFF' },
+  stepLabel: { fontSize: 10, fontWeight: '600', color: '#94A3B8', textAlign: 'center' },
+  line: { height: 2, width: 12, backgroundColor: '#E2E8F0', marginBottom: 18 },
+  lineDone: { backgroundColor: '#059669' },
 });
 
-function ActionButton({ title, onPress, color = '#0f766e', outline = false }) {
-  if (outline) {
-    return (
-      <TouchableOpacity style={[ab.btn, ab.outline, { borderColor: color }]} onPress={onPress} activeOpacity={0.8}>
-        <Text style={[ab.text, { color }]}>{title}</Text>
-      </TouchableOpacity>
-    );
-  }
+// ─── Info Row ─────────────────────────────────────────────────────────────────
+function InfoRow({ icon, label, value, valueStyle }) {
   return (
-    <TouchableOpacity style={ab.btnWrap} onPress={onPress} activeOpacity={0.85}>
-      <LinearGradient colors={[color, color + 'CC']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={ab.btn}>
-        <Text style={[ab.text, { color: '#fff' }]}>{title}</Text>
-      </LinearGradient>
-    </TouchableOpacity>
+    <View style={styles.infoRow}>
+      <Text style={styles.infoIcon}>{icon}</Text>
+      <View style={{ flex: 1 }}>
+        <Text style={styles.infoLabel}>{label}</Text>
+        <Text style={[styles.infoVal, valueStyle]}>{value}</Text>
+      </View>
+    </View>
   );
 }
-const ab = StyleSheet.create({
-  btnWrap: { borderRadius: 14, overflow: 'hidden', shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 6, elevation: 3 },
-  btn: { paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  outline: { borderWidth: 2, backgroundColor: 'transparent' },
-  text: { fontSize: 15, fontWeight: '700', letterSpacing: 0.2 },
-});
 
+// ─── Section Card ─────────────────────────────────────────────────────────────
+function SectionCard({ title, children, style }) {
+  return (
+    <View style={[styles.section, style]}>
+      {title && <Text style={styles.sectionTitle}>{title}</Text>}
+      <View style={styles.sectionCard}>{children}</View>
+    </View>
+  );
+}
+
+// ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ProviderBookingDetailScreen({ route, navigation }) {
   const { bookingId } = route.params || {};
   const [booking, setBooking] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [acting, setActing] = useState(false);
 
-  async function load() {
-    const list = await api.get('/api/provider/bookings');
-    const b = (list.data.bookings || []).find(x => String(x._id) === String(bookingId));
-    setBooking(b || null);
-  }
-
-  useEffect(() => { load(); }, [bookingId]);
-
-  async function act(path, label) {
+  const load = useCallback(async () => {
     try {
+      setLoading(true);
+      const list = await api.get('/api/provider/bookings');
+      const b = (list.data.bookings || []).find(x => String(x._id) === String(bookingId));
+      setBooking(b || null);
+    } catch {
+      setBooking(null);
+    } finally {
+      setLoading(false);
+    }
+  }, [bookingId]);
+
+  useEffect(() => { load(); }, [load]);
+
+  async function act(path, label, confirmMsg) {
+    if (confirmMsg) {
+      return new Promise((resolve) => {
+        Alert.alert('Confirm', confirmMsg, [
+          { text: 'Cancel', style: 'cancel', onPress: () => resolve() },
+          {
+            text: 'Yes', onPress: async () => {
+              try {
+                setActing(true);
+                await api.post(path);
+                Alert.alert('✅ ' + label, 'Booking updated successfully.');
+                await load();
+              } catch (e) {
+                Alert.alert('Error', e?.response?.data?.error || 'Action failed');
+              } finally {
+                setActing(false);
+              }
+              resolve();
+            }
+          },
+        ]);
+      });
+    }
+    try {
+      setActing(true);
       await api.post(path);
       Alert.alert('✅ ' + label, 'Booking updated successfully.');
       await load();
     } catch (e) {
       Alert.alert('Error', e?.response?.data?.error || 'Action failed');
+    } finally {
+      setActing(false);
     }
   }
 
-  if (!booking) {
+  if (loading || !booking) {
     return (
-      <View style={s.center}>
-        <Text style={s.loadingText}>Loading booking…</Text>
+      <View style={styles.center}>
+        <ActivityIndicator size="large" color="#0F172A" />
+        <Text style={styles.loadingText}>Loading job details...</Text>
       </View>
     );
   }
 
   const st = booking.status;
-  const accentColor = STATUS_COLORS[st] || '#0f766e';
+  const cfg = STATUS_CONFIG[st] || STATUS_CONFIG.Pending;
 
   return (
-    <ScrollView contentContainerStyle={s.container} showsVerticalScrollIndicator={false}>
-      {/* Service header */}
-      <View style={[s.serviceHeader, { borderLeftColor: accentColor }]}>
-        <Text style={s.serviceName}>{booking.serviceId?.name || 'Service'}</Text>
-        <View style={[s.statusPill, { backgroundColor: accentColor + '20' }]}>
-          <View style={[s.statusDot, { backgroundColor: accentColor }]} />
-          <Text style={[s.statusText, { color: accentColor }]}>{st}</Text>
+    <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+      {/* ── Service Header ── */}
+      <View style={[styles.heroCard, { borderLeftColor: cfg.color }]}>
+        <View style={styles.heroTop}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.serviceName}>{booking.serviceId?.name || 'Service'}</Text>
+            {booking.serviceId?.category && (
+              <Text style={styles.serviceCategory}>{booking.serviceId.category}</Text>
+            )}
+          </View>
+          <View style={[styles.statusPill, { backgroundColor: cfg.bg, borderColor: cfg.color + '30' }]}>
+            <Text style={styles.statusIcon}>{cfg.icon}</Text>
+            <Text style={[styles.statusText, { color: cfg.color }]}>{st}</Text>
+          </View>
+        </View>
+        {/* Status message */}
+        <View style={[styles.statusMsg, { backgroundColor: cfg.bg }]}>
+          <Text style={[styles.statusMsgText, { color: cfg.color }]}>{cfg.label}</Text>
         </View>
       </View>
 
-      {/* Timeline */}
-      <View style={s.section}>
-        <Text style={s.sectionTitle}>Booking Progress</Text>
-        <Timeline status={st} />
-      </View>
+      {/* ── Progress Timeline ── */}
+      <SectionCard title="Job Progress">
+        <ProgressTimeline status={st} />
+      </SectionCard>
 
-      {/* Customer info */}
-      <View style={s.section}>
-        <Text style={s.sectionTitle}>Customer Details</Text>
-        <View style={s.infoCard}>
-          <View style={s.infoRow}>
-            <Text style={s.infoIcon}>👤</Text>
-            <View>
-              <Text style={s.infoLabel}>Name</Text>
-              <Text style={s.infoVal}>{booking.userId?.name || '—'}</Text>
-            </View>
+      {/* ── Customer Info ── */}
+      <SectionCard title="Customer Details">
+        <View style={styles.customerHeader}>
+          <View style={styles.customerAvatar}>
+            <Text style={styles.customerInitial}>
+              {(booking.userId?.name || 'C').charAt(0).toUpperCase()}
+            </Text>
           </View>
-          <View style={s.infoRow}>
-            <Text style={s.infoIcon}>✉️</Text>
-            <View>
-              <Text style={s.infoLabel}>Email</Text>
-              <Text style={s.infoVal}>{booking.userId?.email || '—'}</Text>
-            </View>
-          </View>
-          <View style={s.infoRow}>
-            <Text style={s.infoIcon}>📅</Text>
-            <View>
-              <Text style={s.infoLabel}>Scheduled</Text>
-              <Text style={s.infoVal}>{new Date(booking.scheduledAt).toLocaleString()}</Text>
-            </View>
-          </View>
-          <View style={s.infoRow}>
-            <Text style={s.infoIcon}>💰</Text>
-            <View>
-              <Text style={s.infoLabel}>Amount</Text>
-              <Text style={[s.infoVal, s.priceVal]}>₹{booking.price}</Text>
-            </View>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.customerName}>{booking.userId?.name || 'Customer'}</Text>
+            <Text style={styles.customerEmail}>{booking.userId?.email || '—'}</Text>
           </View>
         </View>
+        <View style={styles.infoDivider} />
+        <InfoRow icon="📅" label="Scheduled" value={
+          booking.scheduledAt ? new Date(booking.scheduledAt).toLocaleString('en-IN', {
+            weekday: 'short', day: 'numeric', month: 'short', year: 'numeric',
+            hour: '2-digit', minute: '2-digit'
+          }) : '—'
+        } />
+        <InfoRow icon="💰" label="Amount" value={`₹${booking.price}`} valueStyle={styles.priceVal} />
+        {booking.userId?.phone && (
+          <InfoRow icon="📱" label="Phone" value={booking.userId.phone} />
+        )}
+      </SectionCard>
+
+      {/* ── Payment Info (for Paid/Completed) ── */}
+      {(st === 'Paid' || st === 'Completed') && (
+        <SectionCard title="Payment Status">
+          {st === 'Paid' ? (
+            <>
+              <View style={styles.paymentSuccess}>
+                <Text style={styles.paymentSuccessIcon}>💳</Text>
+                <View style={{ flex: 1 }}>
+                  <Text style={styles.paymentSuccessTitle}>Payment Received</Text>
+                  {booking.paidAt && (
+                    <Text style={styles.paymentSuccessDate}>
+                      {new Date(booking.paidAt).toLocaleString('en-IN')}
+                    </Text>
+                  )}
+                  {booking.razorpay?.paymentId && (
+                    <Text style={styles.paymentRef}>Ref: {booking.razorpay.paymentId}</Text>
+                  )}
+                </View>
+              </View>
+              <View style={styles.reviewNote}>
+                <Text style={styles.reviewNoteIcon}>⭐</Text>
+                <Text style={styles.reviewNoteText}>Customer may leave a review for this job.</Text>
+              </View>
+            </>
+          ) : (
+            <View style={styles.awaitingPayment}>
+              <Text style={styles.awaitingIcon}>⏳</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.awaitingTitle}>Awaiting Customer Payment</Text>
+                <Text style={styles.awaitingSubtitle}>
+                  You've completed the work. The customer needs to pay ₹{booking.price} to finalize.
+                </Text>
+              </View>
+            </View>
+          )}
+        </SectionCard>
+      )}
+
+      {/* ── Booking ID ── */}
+      <View style={styles.idRow}>
+        <Text style={styles.idLabel}>Booking ID</Text>
+        <Text style={styles.idVal}>#{String(bookingId).slice(-8).toUpperCase()}</Text>
       </View>
 
-      {/* Actions */}
-      <View style={s.actions}>
+      {/* ── Action Buttons ── */}
+      <View style={styles.actions}>
         {st === 'Pending' && (
           <>
-            <ActionButton title="✅ Accept Job" onPress={() => act(`/api/provider/bookings/${bookingId}/accept`, 'Accepted')} color="#0f766e" />
-            <ActionButton title="✗ Reject Job" onPress={() => act(`/api/provider/bookings/${bookingId}/reject`, 'Rejected')} color="#DC2626" outline />
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.acceptBtn]}
+              onPress={() => act(`/api/provider/bookings/${bookingId}/accept`, 'Job Accepted', 'Accept this booking?')}
+              disabled={acting}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.actionBtnIcon}>✅</Text>
+              <Text style={styles.actionBtnText}>Accept Job</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.rejectBtn]}
+              onPress={() => act(`/api/provider/bookings/${bookingId}/reject`, 'Job Rejected', 'Are you sure you want to reject?')}
+              disabled={acting}
+              activeOpacity={0.85}
+            >
+              <Text style={styles.rejectBtnText}>✕  Decline</Text>
+            </TouchableOpacity>
           </>
         )}
+
         {st === 'Confirmed' && (
-          <ActionButton title="🏁 Mark as Completed" onPress={() => act(`/api/provider/bookings/${bookingId}/complete`, 'Completed')} color="#0f766e" />
+          <TouchableOpacity
+            style={[styles.actionBtn, styles.completeBtn]}
+            onPress={() => act(`/api/provider/bookings/${bookingId}/complete`, 'Work Completed', 'Mark this job as completed?')}
+            disabled={acting}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.actionBtnIcon}>🏁</Text>
+            <Text style={styles.actionBtnText}>Mark Work as Completed</Text>
+          </TouchableOpacity>
         )}
-        {st === 'Rejected' && <Text style={s.note}>You rejected this booking.</Text>}
-        {st === 'Paid' && (
-          <Text style={s.note}>
-            {'✅ Paid — customer may leave a review.'}
-            {booking.paidAt ? `\nPaid on ${new Date(booking.paidAt).toLocaleString()}` : ''}
-            {booking.razorpay?.paymentId ? `\nPayment ref: ${booking.razorpay.paymentId}` : ''}
-          </Text>
+
+        {st === 'Rejected' && (
+          <View style={styles.rejectedNote}>
+            <Text style={styles.rejectedIcon}>✕</Text>
+            <Text style={styles.rejectedText}>You declined this job. No further action needed.</Text>
+          </View>
         )}
-        {st === 'Completed' && <Text style={s.note}>⏳ Waiting for customer to complete payment.</Text>}
       </View>
+
+      {/* Loading overlay */}
+      {acting && (
+        <View style={styles.actingOverlay}>
+          <ActivityIndicator color="#0F172A" size="small" />
+          <Text style={styles.actingText}>Updating...</Text>
+        </View>
+      )}
+
+      <View style={{ height: 40 }} />
     </ScrollView>
   );
 }
 
-const s = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f0fdfa' },
-  loadingText: { color: '#64748b', fontSize: 15 },
-  container: { padding: 16, paddingBottom: 40, gap: 16, backgroundColor: '#f0fdfa' },
-  serviceHeader: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 16,
-    borderLeftWidth: 4, flexDirection: 'row',
-    justifyContent: 'space-between', alignItems: 'center',
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+// ─── Styles ───────────────────────────────────────────────────────────────────
+const styles = StyleSheet.create({
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', gap: 12 },
+  loadingText: { color: '#64748B', fontSize: 15, fontWeight: '600' },
+  container: { padding: 16, paddingBottom: 40, gap: 16, backgroundColor: '#F8FAFC' },
+
+  // Hero
+  heroCard: {
+    backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18,
+    borderLeftWidth: 4, borderWidth: 1, borderColor: '#F1F5F9',
+    shadowColor: '#64748B', shadowOpacity: 0.08, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 3,
   },
-  serviceName: { fontSize: 20, fontWeight: '900', color: '#0f172a', flex: 1 },
-  statusPill: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, paddingVertical: 5, borderRadius: 20 },
-  statusDot: { width: 7, height: 7, borderRadius: 4 },
-  statusText: { fontSize: 12, fontWeight: '700' },
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' },
+  serviceName: { fontSize: 22, fontWeight: '900', color: '#0F172A', letterSpacing: -0.3 },
+  serviceCategory: { fontSize: 13, color: '#64748B', fontWeight: '600', marginTop: 4, textTransform: 'capitalize' },
+  statusPill: {
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20,
+    borderWidth: 1,
+  },
+  statusIcon: { fontSize: 12 },
+  statusText: { fontSize: 12, fontWeight: '800' },
+  statusMsg: {
+    marginTop: 14, paddingVertical: 8, paddingHorizontal: 14,
+    borderRadius: 10, alignItems: 'center',
+  },
+  statusMsgText: { fontSize: 13, fontWeight: '700' },
+
+  // Sections
   section: { gap: 8 },
-  sectionTitle: { fontSize: 13, fontWeight: '700', color: '#64748b', letterSpacing: 0.5, textTransform: 'uppercase' },
-  infoCard: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 16, gap: 14,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+  sectionTitle: {
+    fontSize: 12, fontWeight: '800', color: '#94A3B8',
+    textTransform: 'uppercase', letterSpacing: 1,
   },
-  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
-  infoIcon: { fontSize: 18, width: 24 },
-  infoLabel: { fontSize: 11, color: '#94a3b8', fontWeight: '600', textTransform: 'uppercase' },
-  infoVal: { fontSize: 14, color: '#1e293b', fontWeight: '600', marginTop: 2 },
-  priceVal: { color: '#0f766e', fontSize: 16, fontWeight: '900' },
-  actions: { gap: 10 },
-  note: { textAlign: 'center', color: '#64748b', fontSize: 14, padding: 16, backgroundColor: '#fff', borderRadius: 12 },
+  sectionCard: {
+    backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18,
+    borderWidth: 1, borderColor: '#F1F5F9',
+    shadowColor: '#64748B', shadowOpacity: 0.06, shadowRadius: 8,
+    shadowOffset: { width: 0, height: 2 }, elevation: 2,
+  },
+
+  // Customer
+  customerHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 4 },
+  customerAvatar: {
+    width: 48, height: 48, borderRadius: 24,
+    backgroundColor: '#EFF6FF', justifyContent: 'center', alignItems: 'center',
+    borderWidth: 1.5, borderColor: '#DBEAFE',
+  },
+  customerInitial: { fontSize: 18, fontWeight: '800', color: '#2563EB' },
+  customerName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
+  customerEmail: { fontSize: 13, color: '#64748B', fontWeight: '500', marginTop: 2 },
+  infoDivider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 14 },
+
+  // Info rows
+  infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },
+  infoIcon: { fontSize: 18, width: 24, textAlign: 'center' },
+  infoLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '700', textTransform: 'uppercase', letterSpacing: 0.5 },
+  infoVal: { fontSize: 15, color: '#1E293B', fontWeight: '600', marginTop: 2 },
+  priceVal: { color: '#059669', fontSize: 20, fontWeight: '900' },
+
+  // Payment section
+  paymentSuccess: {
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+    backgroundColor: '#ECFDF5', padding: 14, borderRadius: 14, marginBottom: 12,
+  },
+  paymentSuccessIcon: { fontSize: 24 },
+  paymentSuccessTitle: { fontSize: 15, fontWeight: '800', color: '#065F46' },
+  paymentSuccessDate: { fontSize: 12, color: '#059669', fontWeight: '500', marginTop: 2 },
+  paymentRef: { fontSize: 11, color: '#6EE7B7', fontWeight: '600', marginTop: 4 },
+
+  reviewNote: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    backgroundColor: '#FFFBEB', padding: 12, borderRadius: 12,
+  },
+  reviewNoteIcon: { fontSize: 16 },
+  reviewNoteText: { fontSize: 13, color: '#B45309', fontWeight: '600', flex: 1 },
+
+  awaitingPayment: {
+    flexDirection: 'row', alignItems: 'center', gap: 14,
+    backgroundColor: '#FFFBEB', padding: 14, borderRadius: 14,
+  },
+  awaitingIcon: { fontSize: 24 },
+  awaitingTitle: { fontSize: 15, fontWeight: '800', color: '#92400E' },
+  awaitingSubtitle: { fontSize: 12, color: '#B45309', fontWeight: '500', marginTop: 2, lineHeight: 18 },
+
+  // Booking ID
+  idRow: {
+    flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center',
+    backgroundColor: '#F8FAFC', padding: 14, borderRadius: 12,
+    borderWidth: 1, borderColor: '#F1F5F9',
+  },
+  idLabel: { fontSize: 12, color: '#94A3B8', fontWeight: '700' },
+  idVal: { fontSize: 14, fontWeight: '800', color: '#475569', letterSpacing: 1 },
+
+  // Action buttons
+  actions: { gap: 12 },
+  actionBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    paddingVertical: 16, borderRadius: 16, gap: 10,
+  },
+  acceptBtn: {
+    backgroundColor: '#0F172A',
+    shadowColor: '#0F172A', shadowOpacity: 0.2, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 5,
+  },
+  actionBtnIcon: { fontSize: 16 },
+  actionBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '800', letterSpacing: 0.3 },
+
+  rejectBtn: {
+    borderWidth: 1.5, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2',
+  },
+  rejectBtnText: { color: '#DC2626', fontSize: 15, fontWeight: '800' },
+
+  completeBtn: {
+    backgroundColor: '#059669',
+    shadowColor: '#059669', shadowOpacity: 0.25, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 5,
+  },
+
+  rejectedNote: {
+    flexDirection: 'row', alignItems: 'center', gap: 10,
+    padding: 16, backgroundColor: '#FEF2F2', borderRadius: 14,
+  },
+  rejectedIcon: { fontSize: 16, color: '#EF4444' },
+  rejectedText: { fontSize: 14, color: '#B91C1C', fontWeight: '600', flex: 1 },
+
+  actingOverlay: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    gap: 10, padding: 12, backgroundColor: '#F1F5F9', borderRadius: 12,
+  },
+  actingText: { fontSize: 14, color: '#475569', fontWeight: '700' },
 });
