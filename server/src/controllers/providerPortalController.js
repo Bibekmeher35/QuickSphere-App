@@ -25,6 +25,32 @@ async function listBookings(req, res) {
   return res.json({ bookings, provider });
 }
 
+async function getBookingById(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id })
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  return res.json({ booking });
+}
+
+async function updateAvailability(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const { available } = req.body;
+  if (typeof available !== 'boolean') {
+    return res.status(400).json({ error: '"available" must be a boolean' });
+  }
+  provider.available = available;
+  await provider.save();
+  return res.json({ provider });
+}
+
 async function acceptBooking(req, res) {
   const userId = req.user?.sub;
   const provider = await getProviderForUser(userId);
@@ -126,6 +152,8 @@ async function earnings(req, res) {
 module.exports = {
   getProfile,
   listBookings,
+  getBookingById,
+  updateAvailability,
   acceptBooking,
   rejectBooking,
   completeBooking,

@@ -14,9 +14,10 @@ async function start() {
     );
   }
   await connectDb();
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     // eslint-disable-next-line no-console
-    console.log(`Server listening on port ${PORT}`);
+    console.log(`Server listening on http://0.0.0.0:${PORT}`);
+    console.log(`Local network access: http://10.18.189.110:${PORT}`);
   });
 }
 

@@ -1,5 +1,6 @@
 import React, { useCallback, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useFocusEffect } from '@react-navigation/native';
 import { api } from '../api/api';
 
 function StatCard({ label, value, sub, accent }) {
@@ -28,7 +29,11 @@ export default function EarningsScreen() {
     }
   }, []);
 
-  React.useEffect(() => { load(); }, [load]);
+  useFocusEffect(
+    useCallback(() => {
+      load();
+    }, [load])
+  );
 
   const total = data?.totalRevenue ?? 0;
   const paid = data?.paidJobs ?? 0;

@@ -1,4 +1,10 @@
-import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
+import React, {
+  useMemo,
+  useState,
+  useRef,
+  useEffect,
+  useCallback,
+} from "react";
 import {
   Animated,
   Dimensions,
@@ -12,11 +18,11 @@ import {
   TextInput,
   TouchableOpacity,
   View,
-} from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
-import { useAuth } from '../context/AuthContext';
+} from "react-native";
+import { LinearGradient } from "expo-linear-gradient";
+import { useAuth } from "../context/AuthContext";
 
-const { width, height } = Dimensions.get('window');
+const { width, height } = Dimensions.get("window");
 
 // ── Icon primitives (no extra lib needed) ──────────────────────────────────
 const EyeIcon = ({ visible }) => (
@@ -27,80 +33,91 @@ const EyeIcon = ({ visible }) => (
 );
 
 const iconStyles = StyleSheet.create({
-  wrap: { width: 20, height: 20, justifyContent: 'center', alignItems: 'center' },
+  wrap: {
+    width: 20,
+    height: 20,
+    justifyContent: "center",
+    alignItems: "center",
+  },
   eye: {
-    width: 18, height: 12,
+    width: 18,
+    height: 12,
     borderRadius: 9,
     borderWidth: 2,
-    borderColor: '#8B929E',
+    borderColor: "#8B929E",
   },
   eyeSlash: { opacity: 0.4 },
   slashLine: {
-    position: 'absolute',
-    width: 22, height: 2,
-    backgroundColor: '#8B929E',
+    position: "absolute",
+    width: 22,
+    height: 2,
+    backgroundColor: "#8B929E",
     borderRadius: 1,
-    transform: [{ rotate: '-45deg' }],
+    transform: [{ rotate: "-45deg" }],
   },
 });
 
 // ── Floating label input ────────────────────────────────────────────────────
-const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
-  const renderCount = useRef(0);
-  renderCount.current += 1;
-  console.log(`FloatInput [${label}] render #${renderCount.current}`);
-
-  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
+const FloatInput = React.memo(function FloatInput({
+  label,
+  value,
+  onChangeText,
+  secureTextEntry,
+  keyboardType,
+  autoCapitalize,
+  rightElement,
+  returnKeyType,
+  onSubmitEditing,
+  blurOnSubmit,
+  inputRef,
+}) {
   const [focused, setFocused] = useState(false);
+  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
 
-  // Stable interpolated nodes — built once, driven by the same Animated.Value
-  const labelTop   = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [18, 6] })).current;
-  const labelSize  = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [15, 11] })).current;
-  // Use two stable color refs and swap via a separate Animated.Value driven by focused state
-  const focusedAnim = useRef(new Animated.Value(0)).current;
-  const labelColor = useRef(
-    focusedAnim.interpolate({ inputRange: [0, 1], outputRange: ['#6B7280', '#2563EB'] })
-  ).current;
-  // Inactive ↔ active base color driven by anim (label position)
-  const labelBaseColor = useRef(
-    anim.interpolate({ inputRange: [0, 1], outputRange: ['#9CA3AF', '#6B7280'] })
-  ).current;
-
-  // Drive position/size animation from value + focused
   useEffect(() => {
     Animated.timing(anim, {
       toValue: focused || !!value ? 1 : 0,
       duration: 180,
-      useNativeDriver: false,
+      useNativeDriver: true,
     }).start();
-  }, [focused, value]); // ← removed `anim` — it's a stable ref, not a dep
+  }, [focused, value, anim]);
 
-  // Drive color animation from focused
-  useEffect(() => {
-    Animated.timing(focusedAnim, {
-      toValue: focused ? 1 : 0,
-      duration: 180,
-      useNativeDriver: false,
-    }).start();
-  }, [focused]); // ← removed `focusedAnim` — stable ref
+  const labelTranslateY = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [18, 0],
+  });
+  const labelScale = anim.interpolate({
+    inputRange: [0, 1],
+    outputRange: [1, 0.75],
+  });
 
-  const handleFocus = useCallback(() => setFocused(true), []);
-  const handleBlur  = useCallback(() => setFocused(false), []);
+  const labelColor = focused ? "#2563EB" : value ? "#6B7280" : "#9CA3AF";
 
   return (
     <View style={[floatStyles.container, focused && floatStyles.focused]}>
-      <Animated.Text style={[floatStyles.label, { top: labelTop, fontSize: labelSize, color: labelColor }]}>
+      <Animated.Text
+        style={[
+          floatStyles.label,
+          { color: labelColor, transform: [{ translateY: labelTranslateY }, { scale: labelScale }] },
+        ]}
+      >
         {label}
       </Animated.Text>
       <View style={floatStyles.row}>
         <TextInput
+          ref={inputRef}
           value={value}
           onChangeText={onChangeText}
-          onFocus={handleFocus}
-          onBlur={handleBlur}
+          onFocus={() => setFocused(true)}
+          onBlur={() => setFocused(false)}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize || 'none'}
+          autoCapitalize={autoCapitalize || "none"}
+          autoCorrect={false}
+          spellCheck={false}
+          returnKeyType={returnKeyType || "done"}
+          onSubmitEditing={onSubmitEditing}
+          blurOnSubmit={blurOnSubmit !== undefined ? blurOnSubmit : true}
           style={floatStyles.input}
           selectionColor="#2563EB"
         />
@@ -113,37 +130,40 @@ const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, 
 const floatStyles = StyleSheet.create({
   container: {
     borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderColor: "#E5E7EB",
     borderRadius: 14,
     paddingHorizontal: 16,
     paddingTop: 6,
     paddingBottom: 4,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: "#FAFAFA",
     minHeight: 62,
-    justifyContent: 'center',
+    justifyContent: "center",
   },
   focused: {
-    borderColor: '#2563EB',
-    backgroundColor: '#fff',
-    shadowColor: '#2563EB',
+    borderColor: "#2563EB",
+    backgroundColor: "#fff",
+    shadowColor: "#2563EB",
     shadowOpacity: 0.12,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 },
     elevation: 3,
   },
   label: {
-    position: 'absolute',
+    position: "absolute",
     left: 16,
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Text' : 'sans-serif',
+    top: 0,
+    transformOrigin: "top left",
+    fontFamily: Platform.OS === "ios" ? "SF Pro Text" : "sans-serif",
     letterSpacing: 0.1,
+    fontSize: 15,
   },
-  row: { flexDirection: 'row', alignItems: 'center', paddingTop: 14 },
+  row: { flexDirection: "row", alignItems: "center", paddingTop: 14 },
   input: {
     flex: 1,
     fontSize: 15,
-    color: '#111827',
+    color: "#111827",
     paddingVertical: 4,
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Text' : 'sans-serif',
+    fontFamily: Platform.OS === "ios" ? "SF Pro Text" : "sans-serif",
   },
   right: { paddingLeft: 8 },
 });
@@ -153,16 +173,23 @@ export default function AuthScreen({ navigation }) {
   console.log("Rendering AuthScreen");
   const { login, register } = useAuth();
 
-  const [mode, setMode] = useState('login');
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [phone, setPhone] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+  const [mode, setMode] = useState("login");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [formError, setFormError] = useState('');
+  const [formError, setFormError] = useState("");
+
+  // Input refs for keyboard "next" navigation
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const nameRef = useRef(null);
+  const phoneRef = useRef(null);
+  const confirmPasswordRef = useRef(null);
 
   // Slide animation between login / register
   const slideAnim = useRef(new Animated.Value(0)).current;
@@ -174,69 +201,156 @@ export default function AuthScreen({ navigation }) {
   const cardAnim = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     Animated.stagger(120, [
-      Animated.spring(headerAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
-      Animated.spring(cardAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }),
+      Animated.spring(headerAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 60,
+        friction: 8,
+      }),
+      Animated.spring(cardAnim, {
+        toValue: 1,
+        useNativeDriver: true,
+        tension: 60,
+        friction: 8,
+      }),
     ]).start();
   }, []);
 
-  const switchMode = useCallback((next) => {
-    if (next === mode) return;
-    Animated.timing(fadeAnim, { toValue: 0, duration: 120, useNativeDriver: true }).start(() => {
-      setMode(next);
-      setFormError('');
-      setName(''); setEmail(''); setPhone(''); setPassword(''); setConfirmPassword('');
-      Animated.timing(fadeAnim, { toValue: 1, duration: 200, useNativeDriver: true }).start();
-    });
-  }, [mode, fadeAnim]);
+  const switchMode = useCallback(
+    (next) => {
+      if (next === mode) return;
+      Animated.timing(fadeAnim, {
+        toValue: 0,
+        duration: 120,
+        useNativeDriver: true,
+      }).start(() => {
+        setMode(next);
+        setFormError("");
+        setName("");
+        setEmail("");
+        setPhone("");
+        setPassword("");
+        setConfirmPassword("");
+        Animated.timing(fadeAnim, {
+          toValue: 1,
+          duration: 200,
+          useNativeDriver: true,
+        }).start();
+      });
+    },
+    [mode, fadeAnim],
+  );
 
   const triggerShake = useCallback(() => {
     shakeAnim.setValue(0);
     Animated.sequence([
-      Animated.timing(shakeAnim, { toValue: 8, duration: 60, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: -8, duration: 60, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 6, duration: 50, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: -6, duration: 50, useNativeDriver: true }),
-      Animated.timing(shakeAnim, { toValue: 0, duration: 40, useNativeDriver: true }),
+      Animated.timing(shakeAnim, {
+        toValue: 8,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: -8,
+        duration: 60,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 6,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: -6,
+        duration: 50,
+        useNativeDriver: true,
+      }),
+      Animated.timing(shakeAnim, {
+        toValue: 0,
+        duration: 40,
+        useNativeDriver: true,
+      }),
     ]).start();
   }, [shakeAnim]);
 
   const onSubmit = useCallback(async () => {
-    setFormError('');
+    setFormError("");
+    setLoading(true);
+    // Trim inputs so stray spaces (from paste/autocorrect) don't cause auth failures
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPassword = password.trim();
+    const trimmedName = name.trim();
     try {
-      setLoading(true);
-      if (mode === 'login') {
-        if (!email.trim() || !password) { setFormError('Email and password are required.'); triggerShake(); return; }
-        await login({ email, password, role: 'customer' });
+      if (mode === "login") {
+        if (!trimmedEmail || !trimmedPassword) {
+          setFormError("Email and password are required.");
+          triggerShake();
+          setLoading(false);
+          return;
+        }
+        await login({ email: trimmedEmail, password: trimmedPassword, role: "customer" });
       } else {
-        if (!name.trim() || !email.trim() || !password) { setFormError('Name, email, and password are required.'); triggerShake(); return; }
-        if (password !== confirmPassword) { setFormError('Passwords do not match.'); triggerShake(); return; }
-        await register({ name, email, phone, password });
+        if (!trimmedName || !trimmedEmail || !trimmedPassword) {
+          setFormError("Name, email, and password are required.");
+          triggerShake();
+          setLoading(false);
+          return;
+        }
+        if (trimmedPassword !== confirmPassword.trim()) {
+          setFormError("Passwords do not match.");
+          triggerShake();
+          setLoading(false);
+          return;
+        }
+        await register({ name: trimmedName, email: trimmedEmail, phone: phone.trim(), password: trimmedPassword });
       }
-      navigation.reset({ index: 0, routes: [{ name: 'Category' }] });
+      // Only navigate after successful auth
+      navigation.reset({ index: 0, routes: [{ name: "Category" }] });
     } catch (e) {
-      setFormError(e?.response?.data?.error || 'Invalid credentials. Please try again.');
+      setFormError(
+        e?.response?.data?.error || "Invalid credentials. Please try again.",
+      );
       triggerShake();
     } finally {
       setLoading(false);
     }
-  }, [mode, email, password, name, phone, confirmPassword, login, register, triggerShake, navigation]);
+  }, [
+    mode,
+    email,
+    password,
+    name,
+    phone,
+    confirmPassword,
+    login,
+    register,
+    triggerShake,
+    navigation,
+  ]);
 
-  const isLogin = mode === 'login';
+  const isLogin = mode === "login";
 
-  const toggleShowPassword = useCallback(() => setShowPassword(v => !v), []);
-  const toggleShowConfirmPassword = useCallback(() => setShowConfirmPassword(v => !v), []);
+  const toggleShowPassword = useCallback(() => setShowPassword((v) => !v), []);
+  const toggleShowConfirmPassword = useCallback(
+    () => setShowConfirmPassword((v) => !v),
+    [],
+  );
 
-  const passwordElement = useMemo(() => (
-    <Pressable onPress={toggleShowPassword} hitSlop={8}>
-      <EyeIcon visible={showPassword} />
-    </Pressable>
-  ), [showPassword, toggleShowPassword]);
+  const passwordElement = useMemo(
+    () => (
+      <Pressable onPress={toggleShowPassword} hitSlop={8}>
+        <EyeIcon visible={showPassword} />
+      </Pressable>
+    ),
+    [showPassword, toggleShowPassword],
+  );
 
-  const confirmPasswordElement = useMemo(() => (
-    <Pressable onPress={toggleShowConfirmPassword} hitSlop={8}>
-      <EyeIcon visible={showConfirmPassword} />
-    </Pressable>
-  ), [showConfirmPassword, toggleShowConfirmPassword]);
+  const confirmPasswordElement = useMemo(
+    () => (
+      <Pressable onPress={toggleShowConfirmPassword} hitSlop={8}>
+        <EyeIcon visible={showConfirmPassword} />
+      </Pressable>
+    ),
+    [showConfirmPassword, toggleShowConfirmPassword],
+  );
 
   return (
     <View style={styles.root}>
@@ -244,7 +358,7 @@ export default function AuthScreen({ navigation }) {
 
       {/* Background gradient */}
       <LinearGradient
-        colors={['#0F172A', '#1E3A5F', '#0F172A']}
+        colors={["#0F172A", "#1E3A5F", "#0F172A"]}
         start={{ x: 0.2, y: 0 }}
         end={{ x: 0.8, y: 1 }}
         style={StyleSheet.absoluteFill}
@@ -256,7 +370,7 @@ export default function AuthScreen({ navigation }) {
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        behavior={Platform.OS === "ios" ? "padding" : undefined}
         keyboardVerticalOffset={20}
       >
         <ScrollView
@@ -265,40 +379,68 @@ export default function AuthScreen({ navigation }) {
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
-          <Animated.View style={[
-            styles.header,
-            {
-              opacity: headerAnim,
-              transform: [{ translateY: headerAnim.interpolate({ inputRange: [0, 1], outputRange: [-24, 0] }) }],
-            },
-          ]}>
+          <Animated.View
+            style={[
+              styles.header,
+              {
+                opacity: headerAnim,
+                transform: [
+                  {
+                    translateY: headerAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-24, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
             {/* Logo mark */}
             <View style={styles.logoWrap}>
-              <LinearGradient colors={['#3B82F6', '#2563EB']} style={styles.logoGrad}>
+              <LinearGradient
+                colors={["#3B82F6", "#2563EB"]}
+                style={styles.logoGrad}
+              >
                 <View style={styles.logoInner} />
               </LinearGradient>
             </View>
-            <Text style={styles.appName}>ServeNow</Text>
-            <Text style={styles.tagline}>Customer app · Book trusted local services</Text>
+            <Text style={styles.appName}>QuickSphere</Text>
+            <Text style={styles.tagline}>
+              Customer app · Book trusted local services
+            </Text>
           </Animated.View>
 
           {/* Card */}
-          <Animated.View style={[
-            styles.card,
-            {
-              opacity: cardAnim,
-              transform: [
-                { translateY: cardAnim.interpolate({ inputRange: [0, 1], outputRange: [32, 0] }) },
-                { translateX: shakeAnim },
-              ],
-            },
-          ]}>
+          <Animated.View
+            style={[
+              styles.card,
+              {
+                opacity: cardAnim,
+                transform: [
+                  {
+                    translateY: cardAnim.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [32, 0],
+                    }),
+                  },
+                  { translateX: shakeAnim },
+                ],
+              },
+            ]}
+          >
             {/* Tab switcher */}
             <View style={styles.tabs}>
-              {['login', 'register'].map((t) => (
-                <TouchableOpacity key={t} style={styles.tab} onPress={() => switchMode(t)} activeOpacity={0.7}>
-                  <Text style={[styles.tabText, mode === t && styles.tabTextActive]}>
-                    {t === 'login' ? 'Sign In' : 'Create Account'}
+              {["login", "register"].map((t) => (
+                <TouchableOpacity
+                  key={t}
+                  style={styles.tab}
+                  onPress={() => switchMode(t)}
+                  activeOpacity={0.7}
+                >
+                  <Text
+                    style={[styles.tabText, mode === t && styles.tabTextActive]}
+                  >
+                    {t === "login" ? "Sign In" : "Create Account"}
                   </Text>
                   {mode === t && <View style={styles.tabIndicator} />}
                 </TouchableOpacity>
@@ -312,20 +454,22 @@ export default function AuthScreen({ navigation }) {
                   <FloatInput
                     label="Full Name"
                     value={name}
-                    onChangeText={(t) => {
-                      console.log("NAME onChangeText fired with:", t);
-                      if (name !== t) setName(t);
-                    }}
+                    onChangeText={setName}
                     autoCapitalize="words"
+                    inputRef={nameRef}
+                    returnKeyType="next"
+                    onSubmitEditing={() => phoneRef.current?.focus()}
+                    blurOnSubmit={false}
                   />
                   <FloatInput
                     label="Phone (optional)"
                     value={phone}
-                    onChangeText={(t) => {
-                      console.log("PHONE onChangeText fired with:", t);
-                      if (phone !== t) setPhone(t);
-                    }}
+                    onChangeText={setPhone}
                     keyboardType="phone-pad"
+                    inputRef={phoneRef}
+                    returnKeyType="next"
+                    onSubmitEditing={() => emailRef.current?.focus()}
+                    blurOnSubmit={false}
                   />
                 </>
               )}
@@ -333,32 +477,36 @@ export default function AuthScreen({ navigation }) {
               <FloatInput
                 label="Email address"
                 value={email}
-                onChangeText={(t) => {
-                  console.log("EMAIL onChangeText fired with:", t);
-                  if (email !== t) setEmail(t);
-                }}
+                onChangeText={setEmail}
                 keyboardType="email-address"
+                inputRef={emailRef}
+                returnKeyType="next"
+                onSubmitEditing={() => passwordRef.current?.focus()}
+                blurOnSubmit={false}
               />
 
               <FloatInput
                 label="Password"
                 value={password}
-                onChangeText={(t) => {
-                  if (password !== t) setPassword(t);
-                }}
+                onChangeText={setPassword}
                 secureTextEntry={!showPassword}
                 rightElement={passwordElement}
+                inputRef={passwordRef}
+                returnKeyType={isLogin ? "done" : "next"}
+                onSubmitEditing={isLogin ? onSubmit : () => confirmPasswordRef.current?.focus()}
+                blurOnSubmit={isLogin}
               />
 
               {!isLogin && (
                 <FloatInput
                   label="Confirm Password"
                   value={confirmPassword}
-                  onChangeText={(t) => {
-                    if (confirmPassword !== t) setConfirmPassword(t);
-                  }}
+                  onChangeText={setConfirmPassword}
                   secureTextEntry={!showConfirmPassword}
                   rightElement={confirmPasswordElement}
+                  inputRef={confirmPasswordRef}
+                  returnKeyType="done"
+                  onSubmitEditing={onSubmit}
                 />
               )}
 
@@ -378,15 +526,26 @@ export default function AuthScreen({ navigation }) {
               )}
 
               {/* CTA */}
-              <TouchableOpacity onPress={onSubmit} disabled={loading} activeOpacity={0.88} style={styles.ctaWrap}>
+              <TouchableOpacity
+                onPress={onSubmit}
+                disabled={loading}
+                activeOpacity={0.88}
+                style={styles.ctaWrap}
+              >
                 <LinearGradient
-                  colors={loading ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
+                  colors={
+                    loading ? ["#93C5FD", "#93C5FD"] : ["#2563EB", "#1D4ED8"]
+                  }
                   start={{ x: 0, y: 0 }}
                   end={{ x: 1, y: 0 }}
                   style={styles.cta}
                 >
                   <Text style={styles.ctaText}>
-                    {loading ? 'Please wait…' : isLogin ? 'Sign In' : 'Create Account'}
+                    {loading
+                      ? "Please wait…"
+                      : isLogin
+                        ? "Sign In"
+                        : "Create Account"}
                   </Text>
                 </LinearGradient>
               </TouchableOpacity>
@@ -400,8 +559,12 @@ export default function AuthScreen({ navigation }) {
 
               {/* Social row */}
               <View style={styles.socialRow}>
-                {['G', 'f', 'in'].map((icon) => (
-                  <TouchableOpacity key={icon} style={styles.socialBtn} activeOpacity={0.75}>
+                {["G", "f", "in"].map((icon) => (
+                  <TouchableOpacity
+                    key={icon}
+                    style={styles.socialBtn}
+                    activeOpacity={0.75}
+                  >
                     <Text style={styles.socialIcon}>{icon}</Text>
                   </TouchableOpacity>
                 ))}
@@ -410,10 +573,17 @@ export default function AuthScreen({ navigation }) {
               {/* Bottom switch */}
               <View style={styles.switchRow}>
                 <Text style={styles.switchLabel}>
-                  {isLogin ? "Don't have an account? " : 'Already have an account? '}
+                  {isLogin
+                    ? "Don't have an account? "
+                    : "Already have an account? "}
                 </Text>
-                <TouchableOpacity onPress={() => switchMode(isLogin ? 'register' : 'login')} activeOpacity={0.7}>
-                  <Text style={styles.switchLink}>{isLogin ? 'Sign up' : 'Sign in'}</Text>
+                <TouchableOpacity
+                  onPress={() => switchMode(isLogin ? "register" : "login")}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.switchLink}>
+                    {isLogin ? "Sign up" : "Sign in"}
+                  </Text>
                 </TouchableOpacity>
               </View>
             </Animated.View>
@@ -421,8 +591,8 @@ export default function AuthScreen({ navigation }) {
 
           {/* Terms */}
           <Text style={styles.terms}>
-            By continuing you agree to our{' '}
-            <Text style={styles.termsLink}>Terms of Service</Text> &amp;{' '}
+            By continuing you agree to our{" "}
+            <Text style={styles.termsLink}>Terms of Service</Text> &amp;{" "}
             <Text style={styles.termsLink}>Privacy Policy</Text>
           </Text>
         </ScrollView>
@@ -432,72 +602,81 @@ export default function AuthScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#0F172A' },
+  root: { flex: 1, backgroundColor: "#0F172A" },
 
   // Decorative blobs
-  blob: { position: 'absolute', borderRadius: 999 },
+  blob: { position: "absolute", borderRadius: 999 },
   blob1: {
-    width: 280, height: 280,
-    top: -60, right: -80,
-    backgroundColor: '#2563EB',
+    width: 280,
+    height: 280,
+    top: -60,
+    right: -80,
+    backgroundColor: "#2563EB",
     opacity: 0.15,
   },
   blob2: {
-    width: 200, height: 200,
-    bottom: 60, left: -60,
-    backgroundColor: '#0EA5E9',
+    width: 200,
+    height: 200,
+    bottom: 60,
+    left: -60,
+    backgroundColor: "#0EA5E9",
     opacity: 0.1,
   },
 
   scroll: {
     flexGrow: 1,
     paddingHorizontal: 20,
-    paddingTop: Platform.OS === 'ios' ? 64 : 48,
+    paddingTop: Platform.OS === "ios" ? 64 : 48,
     paddingBottom: 32,
     gap: 28,
   },
 
   // Header
-  header: { alignItems: 'center', gap: 8 },
+  header: { alignItems: "center", gap: 8 },
   logoWrap: {
-    width: 56, height: 56,
+    width: 56,
+    height: 56,
     borderRadius: 16,
     marginBottom: 4,
-    shadowColor: '#2563EB',
+    shadowColor: "#2563EB",
     shadowOpacity: 0.5,
     shadowRadius: 16,
     shadowOffset: { width: 0, height: 4 },
     elevation: 8,
   },
   logoGrad: {
-    flex: 1, borderRadius: 16,
-    justifyContent: 'center', alignItems: 'center',
+    flex: 1,
+    borderRadius: 16,
+    justifyContent: "center",
+    alignItems: "center",
   },
   logoInner: {
-    width: 22, height: 22,
+    width: 22,
+    height: 22,
     borderRadius: 6,
     borderWidth: 3,
-    borderColor: '#fff',
+    borderColor: "#fff",
   },
   appName: {
     fontSize: 26,
-    fontWeight: '800',
-    color: '#F8FAFC',
+    fontWeight: "800",
+    color: "#F8FAFC",
     letterSpacing: 0.5,
-    fontFamily: Platform.OS === 'ios' ? 'SF Pro Display' : 'sans-serif-condensed',
+    fontFamily:
+      Platform.OS === "ios" ? "SF Pro Display" : "sans-serif-condensed",
   },
   tagline: {
     fontSize: 13,
-    color: '#94A3B8',
+    color: "#94A3B8",
     letterSpacing: 0.3,
   },
 
   // Card
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: "#FFFFFF",
     borderRadius: 24,
     padding: 24,
-    shadowColor: '#000',
+    shadowColor: "#000",
     shadowOpacity: 0.25,
     shadowRadius: 30,
     shadowOffset: { width: 0, height: 10 },
@@ -505,37 +684,37 @@ const styles = StyleSheet.create({
   },
 
   // Tabs
-  tabs: { flexDirection: 'row', marginBottom: 24, gap: 4 },
+  tabs: { flexDirection: "row", marginBottom: 24, gap: 4 },
   tab: {
     flex: 1,
-    alignItems: 'center',
+    alignItems: "center",
     paddingBottom: 10,
-    position: 'relative',
+    position: "relative",
   },
   tabText: {
     fontSize: 14,
-    fontWeight: '500',
-    color: '#9CA3AF',
+    fontWeight: "500",
+    color: "#9CA3AF",
     letterSpacing: 0.2,
   },
   tabTextActive: {
-    color: '#1E293B',
-    fontWeight: '700',
+    color: "#1E293B",
+    fontWeight: "700",
   },
   tabIndicator: {
-    position: 'absolute',
+    position: "absolute",
     bottom: 0,
     height: 2.5,
-    width: '60%',
-    backgroundColor: '#2563EB',
+    width: "60%",
+    backgroundColor: "#2563EB",
     borderRadius: 2,
   },
 
   // Error
   errorWrap: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: '#FEF2F2',
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: "#FEF2F2",
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
@@ -543,26 +722,27 @@ const styles = StyleSheet.create({
     marginTop: -2,
   },
   errorDot: {
-    width: 6, height: 6,
+    width: 6,
+    height: 6,
     borderRadius: 3,
-    backgroundColor: '#DC2626',
+    backgroundColor: "#DC2626",
   },
   errorText: {
     flex: 1,
-    color: '#DC2626',
+    color: "#DC2626",
     fontSize: 13,
-    fontWeight: '500',
+    fontWeight: "500",
   },
 
   // Forgot
-  forgotWrap: { alignSelf: 'flex-end', marginTop: -4 },
-  forgotText: { fontSize: 13, color: '#2563EB', fontWeight: '600' },
+  forgotWrap: { alignSelf: "flex-end", marginTop: -4 },
+  forgotText: { fontSize: 13, color: "#2563EB", fontWeight: "600" },
 
   // CTA
   ctaWrap: {
     borderRadius: 14,
-    overflow: 'hidden',
-    shadowColor: '#2563EB',
+    overflow: "hidden",
+    shadowColor: "#2563EB",
     shadowOpacity: 0.35,
     shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 },
@@ -571,40 +751,56 @@ const styles = StyleSheet.create({
   },
   cta: {
     paddingVertical: 16,
-    alignItems: 'center',
-    justifyContent: 'center',
+    alignItems: "center",
+    justifyContent: "center",
   },
   ctaText: {
-    color: '#fff',
+    color: "#fff",
     fontSize: 16,
-    fontWeight: '700',
+    fontWeight: "700",
     letterSpacing: 0.3,
   },
 
   // Divider
-  dividerRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginVertical: 4 },
-  dividerLine: { flex: 1, height: 1, backgroundColor: '#F1F5F9' },
-  dividerLabel: { fontSize: 12, color: '#94A3B8', fontWeight: '500' },
+  dividerRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    marginVertical: 4,
+  },
+  dividerLine: { flex: 1, height: 1, backgroundColor: "#F1F5F9" },
+  dividerLabel: { fontSize: 12, color: "#94A3B8", fontWeight: "500" },
 
   // Social
-  socialRow: { flexDirection: 'row', justifyContent: 'center', gap: 14 },
+  socialRow: { flexDirection: "row", justifyContent: "center", gap: 14 },
   socialBtn: {
-    width: 50, height: 50,
+    width: 50,
+    height: 50,
     borderRadius: 14,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
-    backgroundColor: '#F8FAFC',
-    justifyContent: 'center',
-    alignItems: 'center',
+    borderColor: "#E2E8F0",
+    backgroundColor: "#F8FAFC",
+    justifyContent: "center",
+    alignItems: "center",
   },
-  socialIcon: { fontSize: 16, fontWeight: '800', color: '#374151' },
+  socialIcon: { fontSize: 16, fontWeight: "800", color: "#374151" },
 
   // Switch
-  switchRow: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', marginTop: 6 },
-  switchLabel: { fontSize: 14, color: '#6B7280' },
-  switchLink: { fontSize: 14, color: '#2563EB', fontWeight: '700' },
+  switchRow: {
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    marginTop: 6,
+  },
+  switchLabel: { fontSize: 14, color: "#6B7280" },
+  switchLink: { fontSize: 14, color: "#2563EB", fontWeight: "700" },
 
   // Terms
-  terms: { textAlign: 'center', fontSize: 12, color: '#475569', lineHeight: 18 },
-  termsLink: { color: '#94A3B8', textDecorationLine: 'underline' },
+  terms: {
+    textAlign: "center",
+    fontSize: 12,
+    color: "#475569",
+    lineHeight: 18,
+  },
+  termsLink: { color: "#94A3B8", textDecorationLine: "underline" },
 });

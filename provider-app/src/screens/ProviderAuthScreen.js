@@ -34,17 +34,16 @@ const iconS = StyleSheet.create({
 });
 
 // ── Floating label input ────────────────────────────────────────────────────
-const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement }) {
+const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, secureTextEntry, keyboardType, autoCapitalize, rightElement, returnKeyType, onSubmitEditing, blurOnSubmit, inputRef }) {
   const renderCount = useRef(0);
   renderCount.current += 1;
-  console.log(`Provider FloatInput [${label}] render #${renderCount.current}`);
 
   const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
   const [focused, setFocused] = useState(false);
 
   // Stable interpolation nodes — created once, never recreated
-  const labelTop = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [18, 6] })).current;
-  const labelSize = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [15, 11] })).current;
+  const labelTranslateY = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [20, 4] })).current;
+  const labelScale = useRef(anim.interpolate({ inputRange: [0, 1], outputRange: [1, 0.75] })).current;
   const focusedAnim = useRef(new Animated.Value(0)).current;
   const labelColor = useRef(
     focusedAnim.interpolate({ inputRange: [0, 1], outputRange: ['#6B7280', '#0d9488'] })
@@ -71,16 +70,22 @@ const FloatInput = React.memo(function FloatInput({ label, value, onChangeText, 
 
   return (
     <View style={[fS.box, focused && fS.boxFocused]}>
-      <Animated.Text style={[fS.label, { top: labelTop, fontSize: labelSize, color: labelColor }]}>
+      <Animated.Text style={[fS.label, { color: labelColor, transform: [{ translateY: labelTranslateY }, { scale: labelScale }] }]}>
         {label}
       </Animated.Text>
       <View style={fS.row}>
         <TextInput
+          ref={inputRef}
           value={value} onChangeText={onChangeText}
           onFocus={up} onBlur={down}
           secureTextEntry={secureTextEntry}
           keyboardType={keyboardType}
           autoCapitalize={autoCapitalize || 'none'}
+          autoCorrect={false}
+          spellCheck={false}
+          returnKeyType={returnKeyType || 'done'}
+          onSubmitEditing={onSubmitEditing}
+          blurOnSubmit={blurOnSubmit !== undefined ? blurOnSubmit : true}
           style={fS.input} selectionColor="#0d9488"
         />
         {rightElement && <View style={fS.right}>{rightElement}</View>}
@@ -99,7 +104,7 @@ const fS = StyleSheet.create({
     shadowColor: '#0d9488', shadowOpacity: 0.15, shadowRadius: 8,
     shadowOffset: { width: 0, height: 2 }, elevation: 3,
   },
-  label: { position: 'absolute', left: 16 },
+  label: { position: 'absolute', left: 16, top: 0, fontSize: 15, transformOrigin: 'top left' },
   row: { flexDirection: 'row', alignItems: 'center', paddingTop: 14 },
   input: { flex: 1, fontSize: 15, color: '#111827', paddingVertical: 4 },
   right: { paddingLeft: 8 },
@@ -121,6 +126,15 @@ export default function ProviderAuthScreen({ navigation }) {
   const [showCf, setShowCf] = useState(false);
   const [loading, setLoading] = useState(false);
   const [err, setErr] = useState('');
+
+  // Input refs for keyboard "next" navigation
+  const nameRef = useRef(null);
+  const phoneRef = useRef(null);
+  const skillsRef = useRef(null);
+  const locationRef = useRef(null);
+  const emailRef = useRef(null);
+  const passwordRef = useRef(null);
+  const confirmRef = useRef(null);
 
   const headerAnim = useRef(new Animated.Value(0)).current;
   const cardAnim = useRef(new Animated.Value(0)).current;
@@ -157,17 +171,34 @@ export default function ProviderAuthScreen({ navigation }) {
   const onSubmit = useCallback(async () => {
     setErr('');
     setLoading(true);
+    // Trim inputs — stray spaces from paste/autocorrect cause auth failures
+    const trimmedEmail = email.trim().toLowerCase();
+    const trimmedPassword = password.trim();
+    const trimmedName = name.trim();
     try {
       if (mode === 'login') {
-        if (!email.trim() || !password) { setErr('Email and password are required.'); shake(); return; }
-        await login({ email, password });
-      } else {
-        if (!name.trim() || !email.trim() || !password || !locationText.trim()) {
-          setErr('Name, email, password, and work area are required.'); shake(); return;
+        if (!trimmedEmail || !trimmedPassword) {
+          setErr('Email and password are required.');
+          shake();
+          setLoading(false);
+          return;
         }
-        if (password !== confirm) { setErr('Passwords do not match.'); shake(); return; }
+        await login({ email: trimmedEmail, password: trimmedPassword });
+      } else {
+        if (!trimmedName || !trimmedEmail || !trimmedPassword || !locationText.trim()) {
+          setErr('Name, email, password, and work area are required.');
+          shake();
+          setLoading(false);
+          return;
+        }
+        if (trimmedPassword !== confirm.trim()) {
+          setErr('Passwords do not match.');
+          shake();
+          setLoading(false);
+          return;
+        }
         await register({
-          name, email, phone, password,
+          name: trimmedName, email: trimmedEmail, phone: phone.trim(), password: trimmedPassword,
           skills: skills.split(',').map(s => s.trim()).filter(Boolean),
           locationText: locationText.trim(),
         });
@@ -249,19 +280,28 @@ export default function ProviderAuthScreen({ navigation }) {
             <Animated.View style={{ opacity: fadeAnim, gap: 14 }}>
               {!isLogin && (
                 <>
-                  <FloatInput label="Full Name" value={name} onChangeText={setName} autoCapitalize="words" />
-                  <FloatInput label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
-                  <FloatInput label="Skills (e.g. electrician, plumber)" value={skills} onChangeText={setSkills} autoCapitalize="none" />
-                  <FloatInput label="Service area / city" value={locationText} onChangeText={setLocationText} autoCapitalize="words" />
+                  <FloatInput label="Full Name" value={name} onChangeText={setName} autoCapitalize="words"
+                    inputRef={nameRef} returnKeyType="next" onSubmitEditing={() => phoneRef.current?.focus()} blurOnSubmit={false} />
+                  <FloatInput label="Phone (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad"
+                    inputRef={phoneRef} returnKeyType="next" onSubmitEditing={() => skillsRef.current?.focus()} blurOnSubmit={false} />
+                  <FloatInput label="Skills (e.g. electrician, plumber)" value={skills} onChangeText={setSkills} autoCapitalize="none"
+                    inputRef={skillsRef} returnKeyType="next" onSubmitEditing={() => locationRef.current?.focus()} blurOnSubmit={false} />
+                  <FloatInput label="Service area / city" value={locationText} onChangeText={setLocationText} autoCapitalize="words"
+                    inputRef={locationRef} returnKeyType="next" onSubmitEditing={() => emailRef.current?.focus()} blurOnSubmit={false} />
                 </>
               )}
 
-              <FloatInput label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" />
+              <FloatInput label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address"
+                inputRef={emailRef} returnKeyType="next" onSubmitEditing={() => passwordRef.current?.focus()} blurOnSubmit={false} />
 
               <FloatInput
                 label="Password" value={password} onChangeText={setPassword}
                 secureTextEntry={!showPw}
                 rightElement={pwElement}
+                inputRef={passwordRef}
+                returnKeyType={isLogin ? 'done' : 'next'}
+                onSubmitEditing={isLogin ? onSubmit : () => confirmRef.current?.focus()}
+                blurOnSubmit={isLogin}
               />
 
               {!isLogin && (
@@ -269,6 +309,9 @@ export default function ProviderAuthScreen({ navigation }) {
                   label="Confirm Password" value={confirm} onChangeText={setConfirm}
                   secureTextEntry={!showCf}
                   rightElement={cfElement}
+                  inputRef={confirmRef}
+                  returnKeyType="done"
+                  onSubmitEditing={onSubmit}
                 />
               )}
 
