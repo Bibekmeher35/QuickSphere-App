@@ -4,6 +4,7 @@ const { requireAuth } = require('../middleware/auth');
 const { requireRole } = require('../middleware/roles');
 const {
   getProfile,
+  updateProfile,
   listBookings,
   getBookingById,
   updateAvailability,
@@ -19,6 +20,7 @@ const router = express.Router();
 router.use(requireAuth, requireRole('provider'));
 
 router.get('/profile', getProfile);
+router.patch('/profile', updateProfile);
 router.patch('/profile/availability', updateAvailability);
 router.get('/bookings', listBookings);
 router.get('/bookings/:id', getBookingById);

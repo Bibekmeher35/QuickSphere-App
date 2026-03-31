@@ -74,9 +74,29 @@ async function getBookingById(req, res) {
   return res.json({ booking });
 }
 
+async function deleteBooking(req, res) {
+  try {
+    const userId = req.user?.sub;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+
+    const booking = await Booking.findOne({ _id: req.params.id, userId });
+    if (!booking) return res.status(404).json({ error: 'Booking not found' });
+
+    if (booking.status !== 'Pending') {
+      return res.status(400).json({ error: 'Only pending bookings can be cancelled and deleted' });
+    }
+
+    await Booking.deleteOne({ _id: booking._id });
+    return res.json({ message: 'Booking request cancelled successfully' });
+  } catch (err) {
+    return res.status(500).json({ error: 'Failed to cancel booking request' });
+  }
+}
+
 module.exports = {
   createBooking,
   listMyBookings,
   getBookingById,
+  deleteBooking,
 };
 

@@ -1,7 +1,7 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert, Modal, Platform, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Switch, Text, TouchableOpacity, View,
+  StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/api';
@@ -29,6 +29,55 @@ function LogoutConfirmModal({ visible, onCancel, onConfirm }) {
   );
 }
 
+function EditProfileModal({ visible, onCancel, onSave, locationText, skills, isSaving }) {
+  const [loc, setLoc] = useState(locationText || '');
+  const [sks, setSks] = useState((skills || []).join(', '));
+
+  React.useEffect(() => {
+    if (visible) {
+      setLoc(locationText || '');
+      setSks((skills || []).join(', '));
+    }
+  }, [visible, locationText, skills]);
+
+  return (
+    <Modal transparent visible={visible} animationType="fade" onRequestClose={onCancel}>
+      <View style={modal.overlay}>
+        <View style={modal.card}>
+          <Text style={modal.title}>Edit Profile</Text>
+
+          <Text style={modal.label}>Service Area (Location)</Text>
+          <TextInput
+            style={modal.input}
+            value={loc}
+            onChangeText={setLoc}
+            placeholder="e.g. New York, USA"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <Text style={modal.label}>Skills (Comma separated)</Text>
+          <TextInput
+            style={modal.input}
+            value={sks}
+            onChangeText={setSks}
+            placeholder="e.g. Plumber, Electrician"
+            placeholderTextColor="#94a3b8"
+          />
+
+          <View style={modal.buttons}>
+            <Pressable style={[modal.btn, modal.cancelBtn]} onPress={onCancel} disabled={isSaving}>
+              <Text style={modal.cancelText}>Cancel</Text>
+            </Pressable>
+            <Pressable style={[modal.btn, modal.primaryBtn]} onPress={() => onSave(loc, sks)} disabled={isSaving}>
+              <Text style={modal.primaryText}>{isSaving ? 'Saving...' : 'Save'}</Text>
+            </Pressable>
+          </View>
+        </View>
+      </View>
+    </Modal>
+  );
+}
+
 const modal = StyleSheet.create({
   overlay: {
     flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
@@ -47,6 +96,13 @@ const modal = StyleSheet.create({
   cancelText: { color: '#475569', fontWeight: '700', fontSize: 14 },
   confirmBtn: { backgroundColor: '#DC2626' },
   confirmText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  primaryBtn: { backgroundColor: '#0d9488' },
+  primaryText: { color: '#fff', fontWeight: '700', fontSize: 14 },
+  label: { fontSize: 13, color: '#475569', fontWeight: '700', marginBottom: 6 },
+  input: {
+    backgroundColor: '#f1f5f9', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
+    fontSize: 15, color: '#0f172a', marginBottom: 16,
+  },
 });
 
 export default function ProfileScreen() {
@@ -55,6 +111,8 @@ export default function ProfileScreen() {
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
+  const [showEditModal, setShowEditModal] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -107,6 +165,23 @@ export default function ProfileScreen() {
     }
   }
 
+  async function handleSaveProfile(loc, sks) {
+    if (!loc.trim()) return Alert.alert('Error', 'Location cannot be empty');
+    try {
+      setSavingProfile(true);
+      const res = await api.patch('/api/provider/profile', {
+        locationText: loc,
+        skills: sks
+      });
+      setProfile(res.data.provider);
+      setShowEditModal(false);
+    } catch (e) {
+      Alert.alert('Error', e?.response?.data?.error || 'Could not update profile');
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
   const initials = (user?.name || 'P').split(' ').map(w => w[0]).join('').toUpperCase().slice(0, 2);
 
   return (
@@ -122,6 +197,10 @@ export default function ProfileScreen() {
           </LinearGradient>
           <Text style={s.name}>{user?.name || '—'}</Text>
           <Text style={s.email}>{user?.email || '—'}</Text>
+
+          <TouchableOpacity style={s.editBtn} onPress={() => setShowEditModal(true)} activeOpacity={0.7}>
+            <Text style={s.editBtnText}>✏️ Edit Profile</Text>
+          </TouchableOpacity>
           {profile && (
             <View style={[s.approvalBadge, profile.approved ? s.approvedBadge : s.pendingBadge]}>
               <Text style={[s.approvalText, profile.approved ? s.approvedText : s.pendingText]}>
@@ -201,6 +280,15 @@ export default function ProfileScreen() {
         </TouchableOpacity>
       </ScrollView>
 
+      <EditProfileModal
+        visible={showEditModal}
+        locationText={profile?.locationText}
+        skills={profile?.skills}
+        isSaving={savingProfile}
+        onCancel={() => setShowEditModal(false)}
+        onSave={handleSaveProfile}
+      />
+
       <LogoutConfirmModal
         visible={showLogoutModal}
         onCancel={() => setShowLogoutModal(false)}
@@ -221,6 +309,11 @@ const s = StyleSheet.create({
   avatarText: { fontSize: 28, fontWeight: '900', color: '#fff' },
   name: { fontSize: 22, fontWeight: '900', color: '#0f172a' },
   email: { fontSize: 14, color: '#64748b' },
+  editBtn: { 
+    backgroundColor: '#f1f5f9', paddingHorizontal: 16, paddingVertical: 8, 
+    borderRadius: 20, marginTop: 4, borderWidth: 1, borderColor: '#e2e8f0' 
+  },
+  editBtnText: { color: '#0f172a', fontWeight: '700', fontSize: 13 },
   approvalBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 4 },
   approvedBadge: { backgroundColor: '#f0fdf4' },
   pendingBadge: { backgroundColor: '#fff7ed' },

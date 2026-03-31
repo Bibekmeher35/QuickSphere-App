@@ -37,6 +37,33 @@ async function getBookingById(req, res) {
   return res.json({ booking });
 }
 
+async function updateProfile(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const { locationText, skills } = req.body;
+  if (typeof locationText !== 'undefined') {
+    if (typeof locationText !== 'string' || !locationText.trim()) {
+      return res.status(400).json({ error: 'Location text must be a valid string' });
+    }
+    provider.locationText = locationText.trim();
+  }
+
+  if (typeof skills !== 'undefined') {
+    let parsedSkills = [];
+    if (Array.isArray(skills)) {
+      parsedSkills = skills.map((s) => String(s).trim()).filter(Boolean);
+    } else if (typeof skills === 'string') {
+      parsedSkills = skills.split(',').map((s) => s.trim()).filter(Boolean);
+    }
+    provider.skills = parsedSkills;
+  }
+
+  await provider.save();
+  return res.json({ provider });
+}
+
 async function updateAvailability(req, res) {
   const userId = req.user?.sub;
   const provider = await getProviderForUser(userId);
@@ -172,6 +199,7 @@ async function earnings(req, res) {
 
 module.exports = {
   getProfile,
+  updateProfile,
   listBookings,
   getBookingById,
   updateAvailability,

@@ -191,6 +191,7 @@ export default function BookingDetailScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const statusRef = useRef(null);
   const [paying, setPaying] = useState(false);
+  const [cancelling, setCancelling] = useState(false);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const { openCheckout, RazorpayUI } = useRazorpay();
@@ -235,6 +236,27 @@ export default function BookingDetailScreen({ route, navigation }) {
   }, [booking]);
 
   const cfg = STATUS_CONFIG[booking?.status] || { color: '#6B7280', bg: '#F9FAFB', icon: '⏳' };
+
+  function handleCancelRequest() {
+    Alert.alert('Cancel Request', 'Are you sure you want to cancel this booking request?', [
+      { text: 'Keep Request', style: 'cancel' },
+      {
+        text: 'Cancel Request',
+        style: 'destructive',
+        onPress: async () => {
+          try {
+            setCancelling(true);
+            await api.delete(`/api/bookings/${bookingId}`);
+            navigation.goBack();
+          } catch (e) {
+            Alert.alert('Error', e?.response?.data?.error || 'Could not cancel booking');
+          } finally {
+            setCancelling(false);
+          }
+        },
+      },
+    ]);
+  }
 
   async function handlePay() {
     if (!bookingId || !user) return Alert.alert('Session missing', 'Please login again.');
@@ -399,9 +421,22 @@ export default function BookingDetailScreen({ route, navigation }) {
         {/* ── CTA ── */}
         <View style={s.ctaWrap}>
           {isPending && (
-            <View style={[s.statusNotice, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#92400E' }]}>⏳ Awaiting Provider</Text>
-              <Text style={[s.statusNoticeText, { color: '#B45309' }]}>The provider needs to accept your booking.</Text>
+            <View style={s.ctaColumn}>
+              <View style={[s.statusNotice, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#92400E' }]}>⏳ Awaiting Provider</Text>
+                <Text style={[s.statusNoticeText, { color: '#B45309' }]}>The provider needs to accept your booking.</Text>
+              </View>
+              <TouchableOpacity
+                onPress={handleCancelRequest}
+                disabled={cancelling}
+                activeOpacity={0.8}
+                style={[s.reviewBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
+              >
+                <Text style={{ fontSize: 18 }}>🗑️</Text>
+                <Text style={{ fontWeight: '800', color: '#DC2626', fontSize: 16 }}>
+                  {cancelling ? 'Cancelling...' : 'Cancel Request'}
+                </Text>
+              </TouchableOpacity>
             </View>
           )}
 
