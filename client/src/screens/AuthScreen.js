@@ -57,128 +57,67 @@ const iconStyles = StyleSheet.create({
   },
 });
 
-// ── Floating label input ────────────────────────────────────────────────────
-const FloatInput = React.memo(function FloatInput({
-  label,
+// ── Simple stable input ─────────────────────────────────────────────────────
+function SimpleInput({
+  placeholder,
   value,
   onChangeText,
   secureTextEntry,
   keyboardType,
   autoCapitalize,
-  rightElement,
+  inputRef,
   returnKeyType,
   onSubmitEditing,
-  blurOnSubmit,
-  inputRef,
 }) {
-  const [focused, setFocused] = useState(false);
-  const anim = useRef(new Animated.Value(value ? 1 : 0)).current;
-
-  useEffect(() => {
-    Animated.timing(anim, {
-      toValue: focused || !!value ? 1 : 0,
-      duration: 180,
-      useNativeDriver: true,
-    }).start();
-  }, [focused, value, anim]);
-
-  const labelTranslateY = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [18, 0],
-  });
-  const labelScale = anim.interpolate({
-    inputRange: [0, 1],
-    outputRange: [1, 0.75],
-  });
-
-  const labelColor = focused ? "#2563EB" : value ? "#6B7280" : "#9CA3AF";
-
   return (
-    <View style={[floatStyles.container, focused && floatStyles.focused]}>
-      <Animated.Text
-        style={[
-          floatStyles.label,
-          { color: labelColor, transform: [{ translateY: labelTranslateY }, { scale: labelScale }] },
-        ]}
-      >
-        {label}
-      </Animated.Text>
-      <View style={floatStyles.row}>
-        <TextInput
-          ref={inputRef}
-          value={value}
-          onChangeText={onChangeText}
-          onFocus={() => setFocused(true)}
-          onBlur={() => setFocused(false)}
-          secureTextEntry={secureTextEntry}
-          keyboardType={keyboardType}
-          autoCapitalize={autoCapitalize || "none"}
-          autoCorrect={false}
-          spellCheck={false}
-          returnKeyType={returnKeyType || "done"}
-          onSubmitEditing={onSubmitEditing}
-          blurOnSubmit={blurOnSubmit !== undefined ? blurOnSubmit : true}
-          style={floatStyles.input}
-          selectionColor="#2563EB"
-        />
-        {rightElement && <View style={floatStyles.right}>{rightElement}</View>}
-      </View>
-    </View>
+    <TextInput
+      ref={inputRef}
+      value={value}
+      onChangeText={onChangeText}
+      placeholder={placeholder}
+      placeholderTextColor="#9CA3AF"
+      secureTextEntry={secureTextEntry}
+      keyboardType={keyboardType}
+      autoCapitalize={autoCapitalize || "none"}
+      autoCorrect={false}
+      returnKeyType={returnKeyType || "done"}
+      onSubmitEditing={onSubmitEditing}
+      blurOnSubmit={false}
+      style={{
+        borderWidth: 1.2,
+        borderColor: "#E5E7EB",
+        borderRadius: 12,
+        paddingHorizontal: 14,
+        paddingVertical: 14,
+        fontSize: 15,
+        color: "#111827",
+        backgroundColor: "#fff",
+      }}
+    />
   );
-});
-
-const floatStyles = StyleSheet.create({
-  container: {
-    borderWidth: 1.5,
-    borderColor: "#E5E7EB",
-    borderRadius: 14,
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 4,
-    backgroundColor: "#FAFAFA",
-    minHeight: 62,
-    justifyContent: "center",
-  },
-  focused: {
-    borderColor: "#2563EB",
-    backgroundColor: "#fff",
-    shadowColor: "#2563EB",
-    shadowOpacity: 0.12,
-    shadowRadius: 8,
-    shadowOffset: { width: 0, height: 2 },
-    elevation: 3,
-  },
-  label: {
-    position: "absolute",
-    left: 16,
-    top: 0,
-    transformOrigin: "top left",
-    fontFamily: Platform.OS === "ios" ? "SF Pro Text" : "sans-serif",
-    letterSpacing: 0.1,
-    fontSize: 15,
-  },
-  row: { flexDirection: "row", alignItems: "center", paddingTop: 14 },
-  input: {
-    flex: 1,
-    fontSize: 15,
-    color: "#111827",
-    paddingVertical: 4,
-    fontFamily: Platform.OS === "ios" ? "SF Pro Text" : "sans-serif",
-  },
-  right: { paddingLeft: 8 },
-});
+}
 
 // ── Main screen ─────────────────────────────────────────────────────────────
-export default function AuthScreen({ navigation }) {
-  console.log("Rendering AuthScreen");
-  const { login, register } = useAuth();
+export default function AuthScreen() {
+  const auth = useAuth();
+  const login = auth.login;
+  const register = auth.register;
 
+  const formRef = useRef({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+  });
   const [mode, setMode] = useState("login");
-  const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
+  const [form, setForm] = useState({
+    name: "",
+    email: "",
+    phone: "",
+    password: "",
+    confirmPassword: "",
+  });
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -193,7 +132,6 @@ export default function AuthScreen({ navigation }) {
 
   // Slide animation between login / register
   const slideAnim = useRef(new Animated.Value(0)).current;
-  const fadeAnim = useRef(new Animated.Value(1)).current;
   const shakeAnim = useRef(new Animated.Value(0)).current;
 
   // Entry animations
@@ -219,26 +157,18 @@ export default function AuthScreen({ navigation }) {
   const switchMode = useCallback(
     (next) => {
       if (next === mode) return;
-      Animated.timing(fadeAnim, {
-        toValue: 0,
-        duration: 120,
-        useNativeDriver: true,
-      }).start(() => {
-        setMode(next);
-        setFormError("");
-        setName("");
-        setEmail("");
-        setPhone("");
-        setPassword("");
-        setConfirmPassword("");
-        Animated.timing(fadeAnim, {
-          toValue: 1,
-          duration: 200,
-          useNativeDriver: true,
-        }).start();
-      });
+      setMode(next);
+      setFormError("");
+      formRef.current = {
+        name: "",
+        email: "",
+        phone: "",
+        password: "",
+        confirmPassword: "",
+      };
+      setForm({ ...formRef.current });
     },
-    [mode, fadeAnim],
+    [mode],
   );
 
   const triggerShake = useCallback(() => {
@@ -276,9 +206,9 @@ export default function AuthScreen({ navigation }) {
     setFormError("");
     setLoading(true);
     // Trim inputs so stray spaces (from paste/autocorrect) don't cause auth failures
-    const trimmedEmail = email.trim().toLowerCase();
-    const trimmedPassword = password.trim();
-    const trimmedName = name.trim();
+    const trimmedEmail = form.email.trim().toLowerCase();
+    const trimmedPassword = form.password.trim();
+    const trimmedName = form.name.trim();
     try {
       if (mode === "login") {
         if (!trimmedEmail || !trimmedPassword) {
@@ -287,7 +217,11 @@ export default function AuthScreen({ navigation }) {
           setLoading(false);
           return;
         }
-        await login({ email: trimmedEmail, password: trimmedPassword, role: "customer" });
+        await login({
+          email: trimmedEmail,
+          password: trimmedPassword,
+          role: "customer",
+        });
       } else {
         if (!trimmedName || !trimmedEmail || !trimmedPassword) {
           setFormError("Name, email, and password are required.");
@@ -295,38 +229,37 @@ export default function AuthScreen({ navigation }) {
           setLoading(false);
           return;
         }
-        if (trimmedPassword !== confirmPassword.trim()) {
+        if (trimmedPassword !== form.confirmPassword.trim()) {
           setFormError("Passwords do not match.");
           triggerShake();
           setLoading(false);
           return;
         }
-        await register({ name: trimmedName, email: trimmedEmail, phone: phone.trim(), password: trimmedPassword });
+        await register({
+          name: trimmedName,
+          email: trimmedEmail,
+          phone: form.phone.trim(),
+          password: trimmedPassword,
+        });
       }
-      // Only navigate after successful auth
-      navigation.reset({ index: 0, routes: [{ name: "Category" }] });
     } catch (e) {
       setFormError(
-        e?.response?.data?.error || "Invalid credentials. Please try again.",
+        e?.response?.data?.error ||
+          e?.message ||
+          "Something went wrong. Please try again.",
       );
       triggerShake();
-    } finally {
       setLoading(false);
     }
-  }, [
-    mode,
-    email,
-    password,
-    name,
-    phone,
-    confirmPassword,
-    login,
-    register,
-    triggerShake,
-    navigation,
-  ]);
+  }, [mode, form, login, register, triggerShake]);
 
   const isLogin = mode === "login";
+
+  // Stable handler for input change to prevent focus loss on rerender
+  const handleChange = useCallback((field, value) => {
+    formRef.current[field] = value;
+    setForm({ ...formRef.current });
+  }, []);
 
   const toggleShowPassword = useCallback(() => setShowPassword((v) => !v), []);
   const toggleShowConfirmPassword = useCallback(
@@ -371,11 +304,12 @@ export default function AuthScreen({ navigation }) {
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={20}
+        keyboardVerticalOffset={Platform.OS === "ios" ? 60 : 0}
       >
         <ScrollView
           contentContainerStyle={styles.scroll}
           keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
           {/* Header */}
@@ -448,62 +382,58 @@ export default function AuthScreen({ navigation }) {
             </View>
 
             {/* Fields */}
-            <Animated.View style={{ opacity: fadeAnim, gap: 14 }}>
+            <View style={{ gap: 14 }}>
               {!isLogin && (
                 <>
-                  <FloatInput
-                    label="Full Name"
-                    value={name}
-                    onChangeText={setName}
+                  <SimpleInput
+                    placeholder="Full Name"
+                    value={form.name}
+                    onChangeText={(v) => handleChange("name", v)}
                     autoCapitalize="words"
                     inputRef={nameRef}
                     returnKeyType="next"
                     onSubmitEditing={() => phoneRef.current?.focus()}
-                    blurOnSubmit={false}
                   />
-                  <FloatInput
-                    label="Phone (optional)"
-                    value={phone}
-                    onChangeText={setPhone}
+                  <SimpleInput
+                    placeholder="Phone (optional)"
+                    value={form.phone}
+                    onChangeText={(v) => handleChange("phone", v)}
                     keyboardType="phone-pad"
                     inputRef={phoneRef}
                     returnKeyType="next"
                     onSubmitEditing={() => emailRef.current?.focus()}
-                    blurOnSubmit={false}
                   />
                 </>
               )}
 
-              <FloatInput
-                label="Email address"
-                value={email}
-                onChangeText={setEmail}
+              <SimpleInput
+                placeholder="Email address"
+                value={form.email}
+                onChangeText={(v) => handleChange("email", v)}
                 keyboardType="email-address"
                 inputRef={emailRef}
                 returnKeyType="next"
                 onSubmitEditing={() => passwordRef.current?.focus()}
-                blurOnSubmit={false}
               />
 
-              <FloatInput
-                label="Password"
-                value={password}
-                onChangeText={setPassword}
+              <SimpleInput
+                placeholder="Password"
+                value={form.password}
+                onChangeText={(v) => handleChange("password", v)}
                 secureTextEntry={!showPassword}
-                rightElement={passwordElement}
                 inputRef={passwordRef}
                 returnKeyType={isLogin ? "done" : "next"}
-                onSubmitEditing={isLogin ? onSubmit : () => confirmPasswordRef.current?.focus()}
-                blurOnSubmit={isLogin}
+                onSubmitEditing={() =>
+                  isLogin ? onSubmit() : confirmPasswordRef.current?.focus()
+                }
               />
 
               {!isLogin && (
-                <FloatInput
-                  label="Confirm Password"
-                  value={confirmPassword}
-                  onChangeText={setConfirmPassword}
+                <SimpleInput
+                  placeholder="Confirm Password"
+                  value={form.confirmPassword}
+                  onChangeText={(v) => handleChange("confirmPassword", v)}
                   secureTextEntry={!showConfirmPassword}
-                  rightElement={confirmPasswordElement}
                   inputRef={confirmPasswordRef}
                   returnKeyType="done"
                   onSubmitEditing={onSubmit}
@@ -586,7 +516,7 @@ export default function AuthScreen({ navigation }) {
                   </Text>
                 </TouchableOpacity>
               </View>
-            </Animated.View>
+            </View>
           </Animated.View>
 
           {/* Terms */}
@@ -662,8 +592,7 @@ const styles = StyleSheet.create({
     fontWeight: "800",
     color: "#F8FAFC",
     letterSpacing: 0.5,
-    fontFamily:
-      Platform.OS === "ios" ? "SF Pro Display" : "sans-serif-condensed",
+    fontFamily: Platform.OS === "ios" ? "SF Pro Display" : undefined,
   },
   tagline: {
     fontSize: 13,

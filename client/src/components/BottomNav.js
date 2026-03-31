@@ -22,7 +22,7 @@ export default function BottomNav() {
 
   async function onLogout() {
     await logout();
-    navigation.reset({ index: 0, routes: [{ name: 'Auth' }] });
+    // Navigation handled automatically by RootNavigator when auth state changes
   }
 
   return (

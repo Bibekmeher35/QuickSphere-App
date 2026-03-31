@@ -45,10 +45,9 @@ async function createOrder(req, res) {
       return res.status(400).json({ error: 'This booking is no longer active' });
     }
 
-    // Payment should happen while the booking is active (during creation / confirmation),
-    // not after completion or other terminal states.
-    if (!['Pending', 'Confirmed'].includes(booking.status)) {
-      return res.status(400).json({ error: 'Payment is only allowed while the booking is active' });
+    // Payment should happen after work is completed
+    if (!['Pending', 'Confirmed', 'Completed'].includes(booking.status)) {
+      return res.status(400).json({ error: 'Payment is only allowed for active or completed bookings' });
     }
 
     const razorpay = getRazorpay();
@@ -112,8 +111,8 @@ async function verifyPayment(req, res) {
       }
       return res.status(409).json({ error: 'Already paid' });
     }
-    if (!['Pending', 'Confirmed'].includes(booking.status)) {
-      return res.status(400).json({ error: 'Payment can only be verified while the booking is active' });
+    if (!['Pending', 'Confirmed', 'Completed'].includes(booking.status)) {
+      return res.status(400).json({ error: 'Payment can only be verified for active or completed bookings' });
     }
 
     const paymentAt = new Date();

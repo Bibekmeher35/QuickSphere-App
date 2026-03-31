@@ -1,7 +1,7 @@
 import React, { createContext, useCallback, useEffect, useMemo, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import { api, setAuthToken } from '../api/api';
+import { api, setAuthToken, testBackendConnection } from '../api/api';
 
 export const AuthContext = createContext(null);
 
@@ -14,6 +14,12 @@ export function AuthProvider({ children }) {
 
   const loadSession = useCallback(async () => {
     try {
+      // Test backend connection first
+      const connectionTest = await testBackendConnection();
+      if (!connectionTest.success) {
+        console.log('⚠️ Backend not reachable. Check network and IP address.');
+      }
+      
       const stored = await AsyncStorage.getItem(TOKEN_KEY);
       if (stored) {
         setAuthToken(stored);
