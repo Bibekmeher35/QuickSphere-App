@@ -6,11 +6,12 @@ import {
 import { api } from '../api/api';
 
 // ─── Status config ────────────────────────────────────────────────────────────
-const STATUS_FILTERS = ['All', 'Pending', 'Confirmed', 'Completed', 'Paid', 'Rejected'];
+const STATUS_FILTERS = ['All', 'Pending', 'Accepted', 'Active', 'Completed', 'Paid', 'Rejected'];
 
 const STATUS_META = {
   Pending:   { bg: '#FFFBEB', text: '#B45309', dot: '#F59E0B', icon: '⏳', label: 'Awaiting Response' },
-  Confirmed: { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6', icon: '✓',  label: 'Job Accepted' },
+  Accepted:  { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6', icon: '✓',  label: 'Job Accepted' },
+  Active:    { bg: '#F5F3FF', text: '#6D28D9', dot: '#8B5CF6', icon: '🔧', label: 'In Progress' },
   Completed: { bg: '#F0FDF4', text: '#15803D', dot: '#22C55E', icon: '🏁', label: 'Work Done' },
   Paid:      { bg: '#ECFDF5', text: '#065F46', dot: '#059669', icon: '💳', label: 'Payment Received' },
   Rejected:  { bg: '#FEF2F2', text: '#B91C1C', dot: '#EF4444', icon: '✕',  label: 'Declined' },
@@ -34,14 +35,14 @@ const badge = StyleSheet.create({
 // ─── Priority indicator ───────────────────────────────────────────────────────
 function PriorityDot({ status }) {
   if (status === 'Pending') return <View style={styles.urgentDot} />;
-  if (status === 'Confirmed') return <View style={[styles.urgentDot, { backgroundColor: '#3B82F6' }]} />;
+  if (status === 'Accepted' || status === 'Active') return <View style={[styles.urgentDot, { backgroundColor: '#3B82F6' }]} />;
   return null;
 }
 
 // ─── Earnings header ──────────────────────────────────────────────────────────
 function EarningsBar({ rows }) {
   const pending = rows.filter(r => r.status === 'Pending').length;
-  const active = rows.filter(r => r.status === 'Confirmed').length;
+  const active = rows.filter(r => r.status === 'Accepted' || r.status === 'Active').length;
   const awaitingPay = rows.filter(r => r.status === 'Completed').length;
   const paid = rows.filter(r => r.status === 'Paid').length;
   const totalEarned = rows.filter(r => r.status === 'Paid').reduce((s, r) => s + (r.price || 0), 0);
@@ -213,9 +214,14 @@ export default function ProviderBookingsScreen({ navigation }) {
                   <Text style={styles.actionHintText}>Tap to accept or reject →</Text>
                 </View>
               )}
-              {item.status === 'Confirmed' && (
+              {item.status === 'Accepted' && (
                 <View style={[styles.actionHint, { backgroundColor: '#EFF6FF' }]}>
-                  <Text style={[styles.actionHintText, { color: '#1D4ED8' }]}>Tap to mark work complete →</Text>
+                  <Text style={[styles.actionHintText, { color: '#1D4ED8' }]}>Tap to start work →</Text>
+                </View>
+              )}
+              {item.status === 'Active' && (
+                <View style={[styles.actionHint, { backgroundColor: '#F5F3FF' }]}>
+                  <Text style={[styles.actionHintText, { color: '#6D28D9' }]}>Tap to mark work complete →</Text>
                 </View>
               )}
               {item.status === 'Completed' && (

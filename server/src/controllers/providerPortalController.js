@@ -62,8 +62,8 @@ async function acceptBooking(req, res) {
     return res.status(400).json({ error: 'Only pending bookings can be accepted' });
   }
 
-  booking.status = 'Confirmed';
-  booking.timeline.push({ status: 'Confirmed', at: new Date() });
+  booking.status = 'Accepted';
+  booking.timeline.push({ status: 'Accepted', at: new Date() });
   await booking.save();
 
   const populated = await Booking.findById(booking._id)
@@ -93,6 +93,27 @@ async function rejectBooking(req, res) {
   return res.json({ booking: populated });
 }
 
+async function startWork(req, res) {
+  const userId = req.user?.sub;
+  const provider = await getProviderForUser(userId);
+  if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
+
+  const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id });
+  if (!booking) return res.status(404).json({ error: 'Booking not found' });
+  if (booking.status !== 'Accepted') {
+    return res.status(400).json({ error: 'Only accepted bookings can be started' });
+  }
+
+  booking.status = 'Active';
+  booking.timeline.push({ status: 'Active', at: new Date() });
+  await booking.save();
+
+  const populated = await Booking.findById(booking._id)
+    .populate('userId', 'name email phone')
+    .populate('serviceId', 'name category basePrice');
+  return res.json({ booking: populated });
+}
+
 async function completeBooking(req, res) {
   const userId = req.user?.sub;
   const provider = await getProviderForUser(userId);
@@ -100,8 +121,8 @@ async function completeBooking(req, res) {
 
   const booking = await Booking.findOne({ _id: req.params.id, providerId: provider._id });
   if (!booking) return res.status(404).json({ error: 'Booking not found' });
-  if (booking.status !== 'Confirmed') {
-    return res.status(400).json({ error: 'Only confirmed bookings can be marked completed' });
+  if (booking.status !== 'Active' && booking.status !== 'Accepted') {
+    return res.status(400).json({ error: 'Only active bookings can be marked completed' });
   }
 
   booking.status = 'Completed';
@@ -156,6 +177,7 @@ module.exports = {
   updateAvailability,
   acceptBooking,
   rejectBooking,
+  startWork,
   completeBooking,
   earnings,
 };

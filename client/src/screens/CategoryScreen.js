@@ -100,7 +100,7 @@ export default function CategoryScreen({ navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#fdfdfd' },
 
   // Header 
   header: {

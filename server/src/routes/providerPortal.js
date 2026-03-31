@@ -9,6 +9,7 @@ const {
   updateAvailability,
   acceptBooking,
   rejectBooking,
+  startWork,
   completeBooking,
   earnings,
 } = require('../controllers/providerPortalController');
@@ -23,6 +24,7 @@ router.get('/bookings', listBookings);
 router.get('/bookings/:id', getBookingById);
 router.post('/bookings/:id/accept', acceptBooking);
 router.post('/bookings/:id/reject', rejectBooking);
+router.post('/bookings/:id/start', startWork);
 router.post('/bookings/:id/complete', completeBooking);
 router.get('/earnings', earnings);
 

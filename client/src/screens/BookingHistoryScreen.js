@@ -18,11 +18,12 @@ import { api } from '../api/api';
 
 // ─── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  confirmed: { color: '#0284C7', bg: '#E0F2FE', icon: '✓', label: 'Confirmed' },
   pending:   { color: '#EA580C', bg: '#FFEDD5', icon: '○', label: 'Pending'   },
+  accepted:  { color: '#0284C7', bg: '#E0F2FE', icon: '✓', label: 'Accepted'  },
+  active:    { color: '#7C3AED', bg: '#EDE9FE', icon: '↻', label: 'In Progress' },
   completed: { color: '#16A34A', bg: '#DCFCE7', icon: '✔', label: 'Completed' },
+  paid:      { color: '#059669', bg: '#D1FAE5', icon: '💳', label: 'Paid' },
   cancelled: { color: '#E11D48', bg: '#FFE4E6', icon: '✕', label: 'Cancelled' },
-  ongoing:   { color: '#7C3AED', bg: '#EDE9FE', icon: '↻', label: 'Ongoing'   },
 };
 
 const getStatus = (s = '') => STATUS_CONFIG[s.toLowerCase()] || {
@@ -133,7 +134,7 @@ const BookingCard = React.memo(function BookingCard({ item, index, onPress }) {
 });
 
 // ─── Filter chips ─────────────────────────────────────────────────────────────
-const FILTERS = ['All', 'Pending', 'Confirmed', 'Ongoing', 'Completed', 'Cancelled'];
+const FILTERS = ['All', 'Pending', 'Accepted', 'Active', 'Completed', 'Paid', 'Cancelled'];
 
 const FilterChips = React.memo(function FilterChips({ active, onChange }) {
   return (

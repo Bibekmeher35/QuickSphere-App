@@ -22,13 +22,13 @@ const IMAGE_HEIGHT = 300;
 
 // ─── STATUS CONFIG ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  Pending:       { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳' },
-  Confirmed:     { color: '#3B82F6', bg: '#EFF6FF', icon: '✓'  },
-  'In Progress': { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧' },
-  Completed:     { color: '#10B981', bg: '#ECFDF5', icon: '✔'  },
-  Paid:          { color: '#059669', bg: '#D1FAE5', icon: '💳' },
-  Rejected:      { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
-  Cancelled:     { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
+  Pending:   { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳' },
+  Accepted:  { color: '#3B82F6', bg: '#EFF6FF', icon: '✓'  },
+  Active:    { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧' },
+  Completed: { color: '#10B981', bg: '#ECFDF5', icon: '✔'  },
+  Paid:      { color: '#059669', bg: '#D1FAE5', icon: '💳' },
+  Rejected:  { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
+  Cancelled: { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
 };
 
 // ─── IMAGE CAROUSEL ───────────────────────────────────────────────────────────
@@ -226,7 +226,8 @@ export default function BookingDetailScreen({ route, navigation }) {
   // Review only allowed after payment
   const canReview = booking?.status === 'Paid';
   // Work in progress states
-  const isWaitingProvider = booking?.status === 'Confirmed';
+  const isAccepted = booking?.status === 'Accepted';
+  const isActive = booking?.status === 'Active';
   const isPending = booking?.status === 'Pending';
 
   const timeline = useMemo(() => {
@@ -404,10 +405,17 @@ export default function BookingDetailScreen({ route, navigation }) {
             </View>
           )}
 
-          {isWaitingProvider && (
+          {isAccepted && (
             <View style={[s.statusNotice, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#1E40AF' }]}>✅ Booking Confirmed</Text>
-              <Text style={[s.statusNoticeText, { color: '#1D4ED8' }]}>The provider has accepted the job and will arrive at the scheduled time. Payment will be unlocked after they complete the work.</Text>
+              <Text style={[s.statusNoticeTitle, { color: '#1E40AF' }]}>✅ Booking Accepted</Text>
+              <Text style={[s.statusNoticeText, { color: '#1D4ED8' }]}>The provider has accepted the job and will arrive at the scheduled time.</Text>
+            </View>
+          )}
+
+          {isActive && (
+            <View style={[s.statusNotice, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#5B21B6' }]}>🔧 Work in Progress</Text>
+              <Text style={[s.statusNoticeText, { color: '#6D28D9' }]}>The provider is currently delivering the service. Payment will be unlocked after they complete the work.</Text>
             </View>
           )}
 

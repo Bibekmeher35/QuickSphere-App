@@ -6,11 +6,12 @@ import {
 import { api } from '../api/api';
 
 // ─── Status configuration ─────────────────────────────────────────────────────
-const STATUS_STEPS = ['Pending', 'Confirmed', 'Completed', 'Paid'];
+const STATUS_STEPS = ['Pending', 'Accepted', 'Active', 'Completed', 'Paid'];
 
 const STATUS_CONFIG = {
   Pending:   { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳', label: 'Awaiting Your Response' },
-  Confirmed: { color: '#3B82F6', bg: '#EFF6FF', icon: '✓',  label: 'Job Accepted — Complete work' },
+  Accepted:  { color: '#3B82F6', bg: '#EFF6FF', icon: '✓',  label: 'Job Accepted — Start work when ready' },
+  Active:    { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧', label: 'Work in Progress — Deliver service' },
   Completed: { color: '#22C55E', bg: '#F0FDF4', icon: '🏁', label: 'Work Done — Awaiting Payment' },
   Paid:      { color: '#059669', bg: '#ECFDF5', icon: '💳', label: 'Payment Received' },
   Rejected:  { color: '#EF4444', bg: '#FEF2F2', icon: '✕',  label: 'Job Declined' },
@@ -377,7 +378,25 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
             </>
           )}
 
-          {st === 'Confirmed' && (
+          {st === 'Accepted' && (
+            <TouchableOpacity
+              style={[styles.actionBtn, styles.startBtn, acting && styles.actionBtnDisabled]}
+              onPress={() => requestAction(
+                `/api/provider/bookings/${bookingId}/start`,
+                'Start working on this job?',
+                'Started Work',
+                '#4F46E5',
+              )}
+              disabled={acting}
+              activeOpacity={0.85}
+            >
+              {acting
+                ? <ActivityIndicator color="#fff" size="small" />
+                : <><Text style={styles.actionBtnIcon}>🔧</Text><Text style={styles.actionBtnText}>Start Work</Text></>}
+            </TouchableOpacity>
+          )}
+
+          {st === 'Active' && (
             <TouchableOpacity
               style={[styles.actionBtn, styles.completeBtn, acting && styles.actionBtnDisabled]}
               onPress={() => requestAction(
@@ -530,6 +549,12 @@ const styles = StyleSheet.create({
 
   rejectBtn: { borderWidth: 1.5, borderColor: '#FCA5A5', backgroundColor: '#FEF2F2' },
   rejectBtnText: { color: '#DC2626', fontSize: 15, fontWeight: '800' },
+
+  startBtn: {
+    backgroundColor: '#4F46E5',
+    shadowColor: '#4F46E5', shadowOpacity: 0.25, shadowRadius: 10,
+    shadowOffset: { width: 0, height: 4 }, elevation: 5,
+  },
 
   completeBtn: {
     backgroundColor: '#059669',
