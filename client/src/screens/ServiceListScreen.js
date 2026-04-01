@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 import { api } from '../api/api';
 
@@ -43,10 +43,17 @@ export default function ServiceListScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* Premium Header */}
+      {/* Header with back button */}
       <View style={styles.header}>
-        <Text style={styles.title}>{String(category || '').toUpperCase()} SERVICES</Text>
-        <Text style={styles.subtitle}>Select a service to see available providers</Text>
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <Text style={styles.backBtnText}>‹</Text>
+        </TouchableOpacity>
+        <View style={styles.headerText}>
+          <Text style={styles.title}>
+            {String(category || '').toUpperCase()} SERVICES
+          </Text>
+          <Text style={styles.subtitle}>Select a service to see providers</Text>
+        </View>
       </View>
 
       <FlatList
@@ -95,65 +102,71 @@ export default function ServiceListScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC' },
+  container: { flex: 1, backgroundColor: '#FFFFFF' },
 
   // Header
   header: {
     backgroundColor: '#FFFFFF',
-    paddingTop: 24, 
+    paddingTop: 20,
     paddingHorizontal: 20,
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+    borderBottomColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
-  title: { fontSize: 24, fontWeight: '900', color: '#0F172A', letterSpacing: -0.5 },
-  subtitle: { fontSize: 13, color: '#64748B', fontWeight: '500', marginTop: 4, letterSpacing: 0.2 },
+  backBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
+  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
+  headerText: { flex: 1 },
+  title: { fontSize: 20, fontWeight: '900', color: '#000000', letterSpacing: -0.3 },
+  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '500', marginTop: 3 },
 
   // List Items
-  listContent: { padding: 16, paddingBottom: 40, gap: 14 },
+  listContent: { padding: 24, paddingBottom: 40, gap: 16 },
   card: { 
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: 16, 
-    borderRadius: 20, 
+    padding: 20, 
+    borderRadius: 12, 
     backgroundColor: '#FFFFFF', 
-    borderWidth: 1, borderColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 6 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 4 
+    borderWidth: 1.5, borderColor: '#E5E7EB',
   },
-  cardPressed: { backgroundColor: '#F8FAFC', transform: [{ scale: 0.98 }] },
+  cardPressed: { backgroundColor: '#F9FAFB', transform: [{ scale: 0.98 }] },
   
-  cardLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 14 },
+  cardLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 16 },
   iconWrap: { 
-    width: 52, height: 52, borderRadius: 16, 
-    backgroundColor: '#F8FAFC', 
+    width: 48, height: 48, borderRadius: 12, 
+    backgroundColor: '#F3F4F6', 
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#F1F5F9'
   },
   icon: { fontSize: 24 },
   
   infoWrap: { flex: 1 },
-  cardTitle: { fontSize: 16, fontWeight: '800', color: '#1E293B', marginBottom: 6, paddingRight: 10 },
+  cardTitle: { fontSize: 18, fontWeight: '800', color: '#000000', marginBottom: 6, paddingRight: 10 },
   
   pricePill: {
     alignSelf: 'flex-start',
-    backgroundColor: '#ECFDF5', 
+    backgroundColor: '#F3F4F6', 
     paddingHorizontal: 10, paddingVertical: 4, 
-    borderRadius: 8,
-    borderWidth: 1, borderColor: '#A7F3D0'
+    borderRadius: 6,
   },
-  priceText: { fontSize: 12, color: '#059669', fontWeight: '800' },
+  priceText: { fontSize: 13, color: '#000000', fontWeight: '700' },
 
   selectBtn: {
-    backgroundColor: '#EFF6FF',
+    backgroundColor: '#FFF7ED',
     paddingHorizontal: 16, paddingVertical: 10,
-    borderRadius: 12,
-    borderWidth: 1, borderColor: '#DBEAFE'
+    borderRadius: 8,
   },
-  selectBtnText: { color: '#2563EB', fontWeight: '800', fontSize: 13 },
+  selectBtnText: { color: '#F97316', fontWeight: '900', fontSize: 14 },
 
   // Empty State
   emptyWrap: { alignItems: 'center', marginTop: 80, gap: 12 },
   emptyIcon: { fontSize: 48, opacity: 0.5 },
-  emptyTitle: { fontSize: 16, color: '#94A3B8', fontWeight: '600' },
+  emptyTitle: { fontSize: 16, color: '#9CA3AF', fontWeight: '700' },
 });
 

@@ -9,12 +9,12 @@ import { api } from '../api/api';
 const STATUS_FILTERS = ['All', 'Pending', 'Accepted', 'Active', 'Completed', 'Paid', 'Rejected'];
 
 const STATUS_META = {
-  Pending:   { bg: '#FFFBEB', text: '#B45309', dot: '#F59E0B', icon: '⏳', label: 'Awaiting Response' },
-  Accepted:  { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6', icon: '✓',  label: 'Job Accepted' },
-  Active:    { bg: '#F5F3FF', text: '#6D28D9', dot: '#8B5CF6', icon: '🔧', label: 'In Progress' },
+  Pending: { bg: '#FFFBEB', text: '#B45309', dot: '#F59E0B', icon: '⏳', label: 'Awaiting Response' },
+  Accepted: { bg: '#EFF6FF', text: '#1D4ED8', dot: '#3B82F6', icon: '✓', label: 'Job Accepted' },
+  Active: { bg: '#F5F3FF', text: '#6D28D9', dot: '#8B5CF6', icon: '🔧', label: 'In Progress' },
   Completed: { bg: '#F0FDF4', text: '#15803D', dot: '#22C55E', icon: '🏁', label: 'Work Done' },
-  Paid:      { bg: '#ECFDF5', text: '#065F46', dot: '#059669', icon: '💳', label: 'Payment Received' },
-  Rejected:  { bg: '#FEF2F2', text: '#B91C1C', dot: '#EF4444', icon: '✕',  label: 'Declined' },
+  Paid: { bg: '#ECFDF5', text: '#065F46', dot: '#059669', icon: '💳', label: 'Payment Received' },
+  Rejected: { bg: '#FEF2F2', text: '#B91C1C', dot: '#EF4444', icon: '✕', label: 'Declined' },
 };
 
 function StatusBadge({ status }) {

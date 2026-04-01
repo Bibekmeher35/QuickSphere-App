@@ -11,6 +11,8 @@ const providerSchema = new mongoose.Schema(
     ratingCount: { type: Number, default: 0 },
     // Admin must approve before customers can book this provider.
     approved: { type: Boolean, default: false, index: true },
+    // Provider can toggle their availability online/offline.
+    available: { type: Boolean, default: true, index: true },
     // MVP: simple text-based location match (no geo indexing).
     locationText: { type: String, required: true, trim: true, index: true },
     // Optional: list of available times. Discovery can ignore/approximate for MVP.

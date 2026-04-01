@@ -23,11 +23,11 @@ export default function WrongRoleScreen() {
 }
 
 const styles = StyleSheet.create({
-  wrap: { flex: 1, padding: 24, justifyContent: 'center', gap: 16, backgroundColor: '#f7f7f7' },
-  title: { fontSize: 22, fontWeight: '900', color: '#111' },
-  body: { fontSize: 16, color: '#444', lineHeight: 22 },
-  role: { fontWeight: '900', textTransform: 'capitalize' },
-  hint: { fontSize: 14, color: '#666', lineHeight: 20 },
-  btn: { marginTop: 8, backgroundColor: '#111', paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  btnText: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  wrap: { flex: 1, padding: 24, justifyContent: 'center', gap: 16, backgroundColor: '#FFFFFF' },
+  title: { fontSize: 24, fontWeight: '900', color: '#000000', letterSpacing: -0.5 },
+  body: { fontSize: 16, color: '#4B5563', lineHeight: 24, fontWeight: '600' },
+  role: { fontWeight: '900', textTransform: 'capitalize', color: '#000000' },
+  hint: { fontSize: 14, color: '#6B7280', lineHeight: 22, fontWeight: '600' },
+  btn: { marginTop: 16, backgroundColor: '#000000', paddingVertical: 18, borderRadius: 8, alignItems: 'center' },
+  btnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
 });

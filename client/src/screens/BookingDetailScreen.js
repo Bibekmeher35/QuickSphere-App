@@ -22,13 +22,13 @@ const IMAGE_HEIGHT = 300;
 
 // ─── STATUS CONFIG ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  Pending:   { color: '#F59E0B', bg: '#FFFBEB', icon: '⏳' },
-  Accepted:  { color: '#3B82F6', bg: '#EFF6FF', icon: '✓'  },
-  Active:    { color: '#8B5CF6', bg: '#F5F3FF', icon: '🔧' },
-  Completed: { color: '#10B981', bg: '#ECFDF5', icon: '✔'  },
-  Paid:      { color: '#059669', bg: '#D1FAE5', icon: '💳' },
-  Rejected:  { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
-  Cancelled: { color: '#EF4444', bg: '#FEF2F2', icon: '✕'  },
+  Pending:   { color: '#F97316', bg: '#FFF7ED', icon: '⏳' },
+  Accepted:  { color: '#F97316', bg: '#FFF7ED', icon: '✓'  },
+  Active:    { color: '#F97316', bg: '#FFF7ED', icon: '🔧' },
+  Completed: { color: '#000000', bg: '#F3F4F6', icon: '✔'  },
+  Paid:      { color: '#000000', bg: '#F3F4F6', icon: '💳' },
+  Rejected:  { color: '#DC2626', bg: '#FEF2F2', icon: '✕'  },
+  Cancelled: { color: '#DC2626', bg: '#FEF2F2', icon: '✕'  },
 };
 
 // ─── IMAGE CAROUSEL ───────────────────────────────────────────────────────────
@@ -139,24 +139,23 @@ function TimelineStep({ item, isLast }) {
 }
 
 const tl = StyleSheet.create({
-  row: { flexDirection: 'row', gap: 12, marginBottom: 4 },
-  rail: { alignItems: 'center', width: 32 },
+  row: { flexDirection: 'row', gap: 12, marginBottom: 8 },
+  rail: { alignItems: 'center', width: 28 },
   dot: {
-    width: 32, height: 32, borderRadius: 16,
-    justifyContent: 'center', alignItems: 'center',
+    width: 28, height: 28, borderRadius: 6,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: '#F97316',
   },
   icon: { fontSize: 13, color: '#fff' },
-  line: { width: 2, flex: 1, minHeight: 20, marginVertical: 3 },
+  line: { width: 2, flex: 1, minHeight: 16, marginVertical: 4, backgroundColor: '#E5E7EB' },
   bubble: {
     flex: 1,
-    backgroundColor: '#FAFAFA', borderRadius: 12,
-    borderLeftWidth: 3,
-    paddingHorizontal: 14, paddingVertical: 10, marginBottom: 10,
-    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 4,
-    shadowOffset: { width: 0, height: 1 }, elevation: 1,
+    backgroundColor: '#FFFFFF', borderRadius: 8,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
+    borderLeftWidth: 4, borderLeftColor: '#000000',
+    paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12,
   },
-  status: { fontWeight: '700', fontSize: 14 },
-  time: { color: '#6B7280', fontSize: 12, marginTop: 2 },
+  status: { fontWeight: '800', fontSize: 14, color: '#000000' },
+  time: { color: '#6B7280', fontSize: 12, marginTop: 4, fontWeight: '600' },
 });
 
 // ─── SECTION CARD ─────────────────────────────────────────────────────────────
@@ -170,15 +169,13 @@ function SCard({ title, children }) {
 }
 const sc = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF', borderRadius: 24,
-    padding: 20, marginHorizontal: 16, marginBottom: 16,
-    borderWidth: 1, borderColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOpacity: 0.08, shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 }, elevation: 3,
+    backgroundColor: '#FFFFFF', borderRadius: 12,
+    padding: 20, marginHorizontal: 20, marginBottom: 20,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
   },
   title: {
-    fontSize: 12, fontWeight: '800', color: '#94A3B8',
-    textTransform: 'uppercase', letterSpacing: 1.2, marginBottom: 16,
+    fontSize: 13, fontWeight: '900', color: '#4B5563',
+    textTransform: 'uppercase', letterSpacing: 1, marginBottom: 16,
   },
 });
 
@@ -422,15 +419,15 @@ export default function BookingDetailScreen({ route, navigation }) {
         <View style={s.ctaWrap}>
           {isPending && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#FFFBEB', borderColor: '#FDE68A', marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#92400E' }]}>⏳ Awaiting Provider</Text>
-                <Text style={[s.statusNoticeText, { color: '#B45309' }]}>The provider needs to accept your booking.</Text>
+              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#000000', borderWidth: 1.5, marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>⏳ Awaiting Provider</Text>
+                <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider needs to accept your booking.</Text>
               </View>
               <TouchableOpacity
                 onPress={handleCancelRequest}
                 disabled={cancelling}
                 activeOpacity={0.8}
-                style={[s.reviewBtn, { borderColor: '#FECACA', backgroundColor: '#FEF2F2' }]}
+                style={[s.reviewBtn, { borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }]}
               >
                 <Text style={{ fontSize: 18 }}>🗑️</Text>
                 <Text style={{ fontWeight: '800', color: '#DC2626', fontSize: 16 }}>
@@ -441,66 +438,61 @@ export default function BookingDetailScreen({ route, navigation }) {
           )}
 
           {isAccepted && (
-            <View style={[s.statusNotice, { backgroundColor: '#EFF6FF', borderColor: '#BFDBFE' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#1E40AF' }]}>✅ Booking Accepted</Text>
-              <Text style={[s.statusNoticeText, { color: '#1D4ED8' }]}>The provider has accepted the job and will arrive at the scheduled time.</Text>
+            <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>✅ Booking Accepted</Text>
+              <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider has accepted the job and will arrive at the scheduled time.</Text>
             </View>
           )}
 
           {isActive && (
-            <View style={[s.statusNotice, { backgroundColor: '#F5F3FF', borderColor: '#DDD6FE' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#5B21B6' }]}>🔧 Work in Progress</Text>
-              <Text style={[s.statusNoticeText, { color: '#6D28D9' }]}>The provider is currently delivering the service. Payment will be unlocked after they complete the work.</Text>
+            <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>🔧 Work in Progress</Text>
+              <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider is currently delivering the service. Payment will be unlocked after they complete the work.</Text>
             </View>
           )}
 
           {canPay && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#ECFDF5', borderColor: '#A7F3D0', marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#065F46' }]}>🏁 Work Completed</Text>
-                <Text style={[s.statusNoticeText, { color: '#059669' }]}>The provider has finished the work. Please complete the payment.</Text>
+              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#000000', borderWidth: 1.5, marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>🏁 Work Completed</Text>
+                <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider has finished the work. Please complete the payment.</Text>
               </View>
               <TouchableOpacity
                 onPress={handlePay}
                 disabled={paying}
-                activeOpacity={0.88}
+                activeOpacity={0.85}
                 style={s.payOuter}
               >
-                <LinearGradient
-                  colors={paying ? ['#93C5FD', '#93C5FD'] : ['#2563EB', '#1D4ED8']}
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={s.payBtn}
-                >
+                <View style={s.payBtn}>
                   <Text style={{ fontSize: 18 }}>💳</Text>
                   <Text style={s.payBtnText}>
                     {paying ? 'Processing…' : `Pay ₹${booking?.price ?? ''}`}
                   </Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
             </View>
           )}
 
           {booking?.status === 'Rejected' && (
-            <View style={[s.statusNotice, { backgroundColor: '#FEF2F2', borderColor: '#FECACA' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#991B1B' }]}>❌ Booking Declined</Text>
-              <Text style={[s.statusNoticeText, { color: '#DC2626' }]}>The provider could not accept your booking.</Text>
+            <View style={[s.statusNotice, { backgroundColor: '#FFFFFF', borderColor: '#DC2626', borderWidth: 1.5 }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#DC2626' }]}>❌ Booking Declined</Text>
+              <Text style={[s.statusNoticeText, { color: '#7F1D1D' }]}>The provider could not accept your booking.</Text>
             </View>
           )}
 
           {canReview && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#F8FAFC', borderColor: '#E2E8F0', marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#334155' }]}>💳 Payment Received</Text>
-                <Text style={[s.statusNoticeText, { color: '#475569' }]}>Thank you! Your payment is complete. You may now leave a review.</Text>
+              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB', marginBottom: 16 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>💳 Payment Received</Text>
+                <Text style={[s.statusNoticeText, { color: '#374151' }]}>Thank you! Your payment is complete. You may now leave a review.</Text>
               </View>
               <TouchableOpacity
                 onPress={() => navigation.navigate('Review', { bookingId: bookingId })}
                 activeOpacity={0.8}
-                style={s.reviewBtn}
+                style={[s.reviewBtn, { backgroundColor: '#F97316', borderColor: '#F97316' }]}
               >
                 <Text style={{ fontSize: 18 }}>⭐</Text>
-                <Text style={s.reviewBtnText}>Rate this service</Text>
+                <Text style={[s.reviewBtnText, { color: '#FFFFFF' }]}>Rate this service</Text>
               </TouchableOpacity>
             </View>
           )}
@@ -519,89 +511,86 @@ export default function BookingDetailScreen({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F8FAFC' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
 
   back: {
     position: 'absolute',
     top: Platform.OS === 'ios' ? 52 : 36,
-    left: 16,
+    left: 20,
     zIndex: 99,
-    width: 38, height: 38, borderRadius: 19,
-    backgroundColor: 'rgba(0,0,0,0.35)',
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: '#FFFFFF',
     justifyContent: 'center', alignItems: 'center',
+    shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, elevation: 4,
   },
-  backText: { color: '#fff', fontSize: 26, lineHeight: 30, marginTop: -2 },
+  backText: { color: '#000000', fontSize: 26, lineHeight: 30, marginTop: -2 },
 
   heroRow: {
     flexDirection: 'row', alignItems: 'flex-start',
-    paddingHorizontal: 16, paddingTop: 18, paddingBottom: 8, gap: 12,
+    paddingHorizontal: 24, paddingTop: 20, paddingBottom: 12, gap: 12,
   },
   name: {
-    fontSize: 24, fontWeight: '900', color: '#0F172A', lineHeight: 30, letterSpacing: -0.5,
+    fontSize: 26, fontWeight: '900', color: '#000000', lineHeight: 32, letterSpacing: -0.5,
   },
-  category: { fontSize: 13, color: '#64748B', marginTop: 4, fontWeight: '600' },
+  category: { fontSize: 14, color: '#6B7280', marginTop: 4, fontWeight: '700' },
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 20, marginTop: 4,
-    borderWidth: 1, borderColor: '#F1F5F9'
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, marginTop: 4,
+    borderWidth: 1.5, borderColor: '#E5E7EB'
   },
   badgeIcon: { fontSize: 13 },
-  badgeText: { fontSize: 13, fontWeight: '800' },
+  badgeText: { fontSize: 14, fontWeight: '900' },
 
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  priceMeta: { fontSize: 12, color: '#94A3B8', fontWeight: '700', marginBottom: 2 },
+  priceMeta: { fontSize: 13, color: '#6B7280', fontWeight: '800', marginBottom: 2 },
   price: {
-    fontSize: 32, fontWeight: '900', color: '#0F172A', letterSpacing: -1,
+    fontSize: 34, fontWeight: '900', color: '#000000', letterSpacing: -1,
   },
   idWrap: { alignItems: 'flex-end' },
-  idLabel: { fontSize: 11, color: '#94A3B8', fontWeight: '700' },
-  idVal: { fontSize: 14, fontWeight: '800', color: '#1E293B', letterSpacing: 1, marginTop: 2 },
+  idLabel: { fontSize: 12, color: '#6B7280', fontWeight: '800' },
+  idVal: { fontSize: 15, fontWeight: '900', color: '#000000', letterSpacing: 1, marginTop: 2 },
 
-  provRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  avatarShadow: {
-    shadowColor: '#000', shadowOpacity: 0.1,
-    shadowRadius: 8, shadowOffset: { width: 0, height: 2 }, elevation: 4,
-  },
-  avatar: { width: 54, height: 54, borderRadius: 27 },
-  avatarFallback: { backgroundColor: '#DBEAFE', justifyContent: 'center', alignItems: 'center' },
-  avatarLetter: { fontSize: 22, fontWeight: '800', color: '#2563EB' },
-  provName: { fontSize: 16, fontWeight: '700', color: '#111827' },
-  provLoc: { fontSize: 13, color: '#6B7280', marginTop: 3 },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 4 },
-  star: { color: '#F59E0B', fontSize: 14 },
-  ratingVal: { fontWeight: '700', color: '#374151', fontSize: 13 },
+  provRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  avatarShadow: {},
+  avatar: { width: 56, height: 56, borderRadius: 8, backgroundColor: '#F3F4F6', justifyContent: 'center', alignItems: 'center' },
+  avatarFallback: { backgroundColor: '#F3F4F6' },
+  avatarLetter: { fontSize: 22, fontWeight: '900', color: '#000000' },
+  provName: { fontSize: 18, fontWeight: '900', color: '#000000' },
+  provLoc: { fontSize: 14, color: '#4B5563', marginTop: 4, fontWeight: '600' },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
+  star: { color: '#000000', fontSize: 14 },
+  ratingVal: { fontWeight: '800', color: '#000000', fontSize: 14 },
 
-  inclRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 10 },
+  inclRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
   inclDot: {
     width: 24, height: 24, borderRadius: 12,
-    backgroundColor: '#ECFDF5', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: '#FFF7ED', justifyContent: 'center', alignItems: 'center',
   },
-  inclIcon: { fontSize: 11, color: '#059669', fontWeight: '800' },
-  inclText: { fontSize: 14, color: '#1E293B', fontWeight: '600', flex: 1 },
+  inclIcon: { fontSize: 12, color: '#F97316', fontWeight: '900' },
+  inclText: { fontSize: 15, color: '#000000', fontWeight: '700', flex: 1 },
 
-  ctaWrap: { paddingHorizontal: 16, gap: 12, marginBottom: 8 },
+  ctaWrap: { paddingHorizontal: 20, gap: 12, marginBottom: 12 },
   ctaColumn: { width: '100%' },
-  statusNotice: { padding: 16, borderRadius: 16, borderWidth: 1 },
-  statusNoticeTitle: { fontWeight: '900', fontSize: 15, marginBottom: 4 },
-  statusNoticeText: { fontWeight: '600', fontSize: 13, lineHeight: 18 },
+  statusNotice: { padding: 16, borderRadius: 8, borderWidth: 1.5, borderColor: '#E5E7EB' },
+  statusNoticeTitle: { fontWeight: '900', fontSize: 16, marginBottom: 4 },
+  statusNoticeText: { fontWeight: '600', fontSize: 14, lineHeight: 20 },
   payOuter: {
-    borderRadius: 16, overflow: 'hidden',
-    shadowColor: '#2563EB', shadowOpacity: 0.3, shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 }, elevation: 5,
+    borderRadius: 8, overflow: 'hidden',
+    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
   },
   payBtn: {
     paddingVertical: 18, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: '#0F172A', // Changed to deep slate for uniform premium look
+    backgroundColor: '#F97316',
   },
-  payBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 17, letterSpacing: 0.5 },
+  payBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
 
   reviewBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    paddingVertical: 18, borderRadius: 16,
-    borderWidth: 1.5, borderColor: '#FDE68A', backgroundColor: '#FFFBEB',
+    paddingVertical: 18, borderRadius: 8,
+    borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF',
   },
-  reviewBtnText: { fontWeight: '800', color: '#B45309', fontSize: 16 },
+  reviewBtnText: { fontWeight: '900', color: '#000000', fontSize: 16 },
 
   histLink: { paddingVertical: 16, alignItems: 'center' },
   histLinkText: { fontSize: 14, color: '#6B7280', fontWeight: '600' },

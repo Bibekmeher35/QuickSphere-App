@@ -84,14 +84,14 @@ function SimpleInput({
       onSubmitEditing={onSubmitEditing}
       blurOnSubmit={false}
       style={{
-        borderWidth: 1.2,
+        borderWidth: 1.5,
         borderColor: "#E5E7EB",
-        borderRadius: 12,
-        paddingHorizontal: 14,
-        paddingVertical: 14,
-        fontSize: 15,
-        color: "#111827",
-        backgroundColor: "#fff",
+        borderRadius: 8,
+        paddingHorizontal: 16,
+        paddingVertical: 16,
+        fontSize: 16,
+        color: "#000000",
+        backgroundColor: "#F9FAFB",
       }}
     />
   );
@@ -287,19 +287,7 @@ export default function AuthScreen() {
 
   return (
     <View style={styles.root}>
-      <StatusBar barStyle="light-content" />
-
-      {/* Background gradient */}
-      <LinearGradient
-        colors={["#0F172A", "#1E3A5F", "#0F172A"]}
-        start={{ x: 0.2, y: 0 }}
-        end={{ x: 0.8, y: 1 }}
-        style={StyleSheet.absoluteFill}
-      />
-
-      {/* Decorative circles */}
-      <View style={[styles.blob, styles.blob1]} />
-      <View style={[styles.blob, styles.blob2]} />
+      <StatusBar barStyle="dark-content" />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}
@@ -312,7 +300,6 @@ export default function AuthScreen() {
           keyboardDismissMode="on-drag"
           showsVerticalScrollIndicator={false}
         >
-          {/* Header */}
           <Animated.View
             style={[
               styles.header,
@@ -329,18 +316,9 @@ export default function AuthScreen() {
               },
             ]}
           >
-            {/* Logo mark */}
-            <View style={styles.logoWrap}>
-              <LinearGradient
-                colors={["#3B82F6", "#2563EB"]}
-                style={styles.logoGrad}
-              >
-                <View style={styles.logoInner} />
-              </LinearGradient>
-            </View>
             <Text style={styles.appName}>QuickSphere</Text>
             <Text style={styles.tagline}>
-              Customer app · Book trusted local services
+              Get started with local services
             </Text>
           </Animated.View>
 
@@ -462,22 +440,15 @@ export default function AuthScreen() {
                 activeOpacity={0.88}
                 style={styles.ctaWrap}
               >
-                <LinearGradient
-                  colors={
-                    loading ? ["#93C5FD", "#93C5FD"] : ["#2563EB", "#1D4ED8"]
-                  }
-                  start={{ x: 0, y: 0 }}
-                  end={{ x: 1, y: 0 }}
-                  style={styles.cta}
-                >
+                <View style={styles.cta}>
                   <Text style={styles.ctaText}>
                     {loading
                       ? "Please wait…"
                       : isLogin
-                        ? "Sign In"
+                        ? "Continue"
                         : "Create Account"}
                   </Text>
-                </LinearGradient>
+                </View>
               </TouchableOpacity>
 
               {/* Divider */}
@@ -532,111 +503,58 @@ export default function AuthScreen() {
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: "#0F172A" },
-
-  // Decorative blobs
-  blob: { position: "absolute", borderRadius: 999 },
-  blob1: {
-    width: 280,
-    height: 280,
-    top: -60,
-    right: -80,
-    backgroundColor: "#2563EB",
-    opacity: 0.15,
-  },
-  blob2: {
-    width: 200,
-    height: 200,
-    bottom: 60,
-    left: -60,
-    backgroundColor: "#0EA5E9",
-    opacity: 0.1,
-  },
+  root: { flex: 1, backgroundColor: "#FFFFFF" },
 
   scroll: {
     flexGrow: 1,
-    paddingHorizontal: 20,
-    paddingTop: Platform.OS === "ios" ? 64 : 48,
+    paddingHorizontal: 24,
+    paddingTop: Platform.OS === "ios" ? 80 : 60,
     paddingBottom: 32,
-    gap: 28,
+    gap: 32,
   },
 
   // Header
-  header: { alignItems: "center", gap: 8 },
-  logoWrap: {
-    width: 56,
-    height: 56,
-    borderRadius: 16,
-    marginBottom: 4,
-    shadowColor: "#2563EB",
-    shadowOpacity: 0.5,
-    shadowRadius: 16,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 8,
-  },
-  logoGrad: {
-    flex: 1,
-    borderRadius: 16,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  logoInner: {
-    width: 22,
-    height: 22,
-    borderRadius: 6,
-    borderWidth: 3,
-    borderColor: "#fff",
-  },
+  header: { alignItems: "flex-start", gap: 8, marginBottom: 12 },
   appName: {
-    fontSize: 26,
-    fontWeight: "800",
-    color: "#F8FAFC",
-    letterSpacing: 0.5,
+    fontSize: 32,
+    fontWeight: "900",
+    color: "#000000",
+    letterSpacing: -1,
     fontFamily: Platform.OS === "ios" ? "SF Pro Display" : undefined,
   },
   tagline: {
-    fontSize: 13,
-    color: "#94A3B8",
-    letterSpacing: 0.3,
+    fontSize: 16,
+    color: "#6B7280",
+    fontWeight: "500",
   },
 
   // Card
   card: {
     backgroundColor: "#FFFFFF",
-    borderRadius: 24,
-    padding: 24,
-    shadowColor: "#000",
-    shadowOpacity: 0.25,
-    shadowRadius: 30,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 12,
   },
 
   // Tabs
-  tabs: { flexDirection: "row", marginBottom: 24, gap: 4 },
+  tabs: { flexDirection: "row", marginBottom: 32, gap: 24 },
   tab: {
-    flex: 1,
     alignItems: "center",
-    paddingBottom: 10,
+    paddingBottom: 12,
     position: "relative",
   },
   tabText: {
-    fontSize: 14,
-    fontWeight: "500",
+    fontSize: 18,
+    fontWeight: "600",
     color: "#9CA3AF",
-    letterSpacing: 0.2,
   },
   tabTextActive: {
-    color: "#1E293B",
-    fontWeight: "700",
+    color: "#F97316",
+    fontWeight: "900",
   },
   tabIndicator: {
     position: "absolute",
     bottom: 0,
-    height: 2.5,
-    width: "60%",
-    backgroundColor: "#2563EB",
-    borderRadius: 2,
+    height: 3,
+    width: "100%",
+    backgroundColor: "#F97316",
   },
 
   // Error
@@ -665,29 +583,27 @@ const styles = StyleSheet.create({
 
   // Forgot
   forgotWrap: { alignSelf: "flex-end", marginTop: -4 },
-  forgotText: { fontSize: 13, color: "#2563EB", fontWeight: "600" },
+  forgotText: { fontSize: 13, color: "#F97316", fontWeight: "800" },
 
   // CTA
   ctaWrap: {
-    borderRadius: 14,
-    overflow: "hidden",
-    shadowColor: "#2563EB",
-    shadowOpacity: 0.35,
-    shadowRadius: 10,
-    shadowOffset: { width: 0, height: 4 },
-    elevation: 6,
-    marginTop: 4,
+    marginTop: 12,
   },
   cta: {
-    paddingVertical: 16,
+    backgroundColor: "#F97316",
+    paddingVertical: 18,
+    borderRadius: 8,
     alignItems: "center",
     justifyContent: "center",
+    shadowColor: "#F97316",
+    shadowOpacity: 0.3,
+    shadowRadius: 10,
+    elevation: 6,
   },
   ctaText: {
     color: "#fff",
-    fontSize: 16,
-    fontWeight: "700",
-    letterSpacing: 0.3,
+    fontSize: 18,
+    fontWeight: "800",
   },
 
   // Divider
@@ -719,10 +635,10 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "center",
     alignItems: "center",
-    marginTop: 6,
+    marginTop: 16,
   },
-  switchLabel: { fontSize: 14, color: "#6B7280" },
-  switchLink: { fontSize: 14, color: "#2563EB", fontWeight: "700" },
+  switchLabel: { fontSize: 15, color: "#6B7280" },
+  switchLink: { fontSize: 15, color: "#F97316", fontWeight: "800" },
 
   // Terms
   terms: {

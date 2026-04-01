@@ -3,7 +3,6 @@ import {
   Alert, Modal, Platform, Pressable, RefreshControl, ScrollView,
   StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
 } from 'react-native';
-import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -78,30 +77,31 @@ function EditProfileModal({ visible, onCancel, onSave, locationText, skills, isS
   );
 }
 
+const TEAL = '#0d9488';
+const TEAL_BG = '#f0fdfa';
+
 const modal = StyleSheet.create({
-  overlay: {
-    flex: 1, backgroundColor: 'rgba(0,0,0,0.5)',
-    justifyContent: 'center', alignItems: 'center',
-  },
+  overlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'center', alignItems: 'center' },
   card: {
     backgroundColor: '#fff', borderRadius: 16, padding: 24,
-    width: '80%', maxWidth: 340,
+    width: '85%', maxWidth: 360,
     shadowColor: '#000', shadowOpacity: 0.2, shadowRadius: 20, elevation: 10,
+    gap: 4,
   },
-  title: { fontSize: 18, fontWeight: '800', color: '#0f172a', marginBottom: 8 },
-  message: { fontSize: 14, color: '#64748b', lineHeight: 20, marginBottom: 20 },
-  buttons: { flexDirection: 'row', gap: 10 },
-  btn: { flex: 1, paddingVertical: 12, borderRadius: 10, alignItems: 'center' },
+  title: { fontSize: 18, fontWeight: '900', color: '#0f172a', marginBottom: 4 },
+  message: { fontSize: 14, color: '#64748b', lineHeight: 20, marginBottom: 16 },
+  buttons: { flexDirection: 'row', gap: 10, marginTop: 8 },
+  btn: { flex: 1, paddingVertical: 13, borderRadius: 10, alignItems: 'center' },
   cancelBtn: { backgroundColor: '#f1f5f9' },
   cancelText: { color: '#475569', fontWeight: '700', fontSize: 14 },
   confirmBtn: { backgroundColor: '#DC2626' },
   confirmText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  primaryBtn: { backgroundColor: '#0d9488' },
+  primaryBtn: { backgroundColor: TEAL },
   primaryText: { color: '#fff', fontWeight: '700', fontSize: 14 },
-  label: { fontSize: 13, color: '#475569', fontWeight: '700', marginBottom: 6 },
+  label: { fontSize: 13, color: '#475569', fontWeight: '700', marginBottom: 6, marginTop: 8 },
   input: {
     backgroundColor: '#f1f5f9', borderRadius: 10, paddingHorizontal: 14, paddingVertical: 12,
-    fontSize: 15, color: '#0f172a', marginBottom: 16,
+    fontSize: 15, color: '#0f172a', borderWidth: 1, borderColor: '#e2e8f0',
   },
 });
 
@@ -132,12 +132,20 @@ export default function ProfileScreen() {
 
   async function toggleAvailability() {
     if (!profile) return;
+    const newValue = !profile.available;
     try {
       setToggling(true);
-      await api.patch('/api/provider/profile/availability', { available: !profile.available });
-      setProfile(p => ({ ...p, available: !p.available }));
+      // Optimistically update UI immediately
+      setProfile(p => ({ ...p, available: newValue }));
+      // Persist to server
+      await api.patch('/api/provider/profile/availability', { available: newValue });
+      // Re-fetch from server to confirm the saved value (source of truth)
+      const r = await api.get('/api/provider/profile');
+      setProfile(r.data.provider);
     } catch (e) {
-      Alert.alert('Error', e?.response?.data?.error || 'Could not update availability');
+      // Revert the optimistic update on failure
+      setProfile(p => ({ ...p, available: !newValue }));
+      Alert.alert('Error', e?.response?.data?.error || 'Could not update availability. Please try again.');
     } finally {
       setToggling(false);
     }
@@ -188,19 +196,21 @@ export default function ProfileScreen() {
     <>
       <ScrollView
         contentContainerStyle={s.wrap}
-        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor="#0d9488" />}
+        refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={TEAL} />}
       >
         {/* Avatar + name */}
         <View style={s.avatarSection}>
-          <LinearGradient colors={['#0d9488', '#0f766e']} style={s.avatar}>
+          <View style={s.avatarCircle}>
             <Text style={s.avatarText}>{initials}</Text>
-          </LinearGradient>
+          </View>
           <Text style={s.name}>{user?.name || '—'}</Text>
           <Text style={s.email}>{user?.email || '—'}</Text>
+          {user?.phone ? <Text style={s.phone}>📞 {user.phone}</Text> : null}
 
           <TouchableOpacity style={s.editBtn} onPress={() => setShowEditModal(true)} activeOpacity={0.7}>
-            <Text style={s.editBtnText}>✏️ Edit Profile</Text>
+            <Text style={s.editBtnText}>✏️  Edit Profile</Text>
           </TouchableOpacity>
+
           {profile && (
             <View style={[s.approvalBadge, profile.approved ? s.approvedBadge : s.pendingBadge]}>
               <Text style={[s.approvalText, profile.approved ? s.approvedText : s.pendingText]}>
@@ -251,24 +261,28 @@ export default function ProfileScreen() {
           </View>
         )}
 
-        {/* Stats */}
+        {/* Stats — use real API fields: ratingAvg, ratingCount */}
         {profile && (
           <View style={s.card}>
             <Text style={s.cardTitle}>Quick Stats</Text>
             <View style={s.statsRow}>
               <View style={s.statItem}>
-                <Text style={s.statVal}>{profile.totalJobs ?? 0}</Text>
-                <Text style={s.statLabel}>Total Jobs</Text>
+                <Text style={s.statVal}>
+                  {profile.ratingAvg > 0 ? profile.ratingAvg.toFixed(1) : '—'}
+                </Text>
+                <Text style={s.statLabel}>Rating ★</Text>
               </View>
               <View style={s.statDivider} />
               <View style={s.statItem}>
-                <Text style={s.statVal}>₹{profile.totalEarnings ?? 0}</Text>
-                <Text style={s.statLabel}>Earned</Text>
+                <Text style={s.statVal}>{profile.ratingCount ?? 0}</Text>
+                <Text style={s.statLabel}>Reviews</Text>
               </View>
               <View style={s.statDivider} />
               <View style={s.statItem}>
-                <Text style={s.statVal}>{profile.rating ? profile.rating.toFixed(1) : '—'}</Text>
-                <Text style={s.statLabel}>Rating</Text>
+                <Text style={s.statVal}>
+                  {profile.available ? '🟢' : '🔴'}
+                </Text>
+                <Text style={s.statLabel}>{profile.available ? 'Online' : 'Offline'}</Text>
               </View>
             </View>
           </View>
@@ -299,51 +313,65 @@ export default function ProfileScreen() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 16, gap: 14, backgroundColor: '#f0fdfa', flexGrow: 1 },
-  avatarSection: { alignItems: 'center', gap: 8, paddingVertical: 16 },
-  avatar: {
+  wrap: { padding: 16, gap: 14, backgroundColor: '#F9FAFB', flexGrow: 1 },
+
+  // Avatar
+  avatarSection: { alignItems: 'center', gap: 8, paddingVertical: 20 },
+  avatarCircle: {
     width: 80, height: 80, borderRadius: 40,
+    backgroundColor: TEAL_BG,
     justifyContent: 'center', alignItems: 'center',
-    shadowColor: '#0d9488', shadowOpacity: 0.4, shadowRadius: 12, elevation: 6,
+    borderWidth: 3, borderColor: '#99f6e4',
+    shadowColor: TEAL, shadowOpacity: 0.25, shadowRadius: 12, elevation: 5,
   },
-  avatarText: { fontSize: 28, fontWeight: '900', color: '#fff' },
-  name: { fontSize: 22, fontWeight: '900', color: '#0f172a' },
-  email: { fontSize: 14, color: '#64748b' },
-  editBtn: { 
-    backgroundColor: '#f1f5f9', paddingHorizontal: 16, paddingVertical: 8, 
-    borderRadius: 20, marginTop: 4, borderWidth: 1, borderColor: '#e2e8f0' 
+  avatarText: { fontSize: 28, fontWeight: '900', color: TEAL },
+  name:  { fontSize: 22, fontWeight: '900', color: '#0f172a' },
+  email: { fontSize: 14, color: '#64748b', fontWeight: '500' },
+  phone: { fontSize: 13, color: '#94a3b8', fontWeight: '500' },
+  editBtn: {
+    backgroundColor: '#FFFFFF', paddingHorizontal: 18, paddingVertical: 9,
+    borderRadius: 20, marginTop: 6, borderWidth: 1.5, borderColor: '#E5E7EB',
   },
   editBtnText: { color: '#0f172a', fontWeight: '700', fontSize: 13 },
-  approvalBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 4 },
-  approvedBadge: { backgroundColor: '#f0fdf4' },
-  pendingBadge: { backgroundColor: '#fff7ed' },
-  approvalText: { fontSize: 13, fontWeight: '700' },
-  approvedText: { color: '#065f46' },
-  pendingText: { color: '#9a3412' },
+  approvalBadge: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, marginTop: 6 },
+  approvedBadge: { backgroundColor: '#f0fdf4', borderWidth: 1, borderColor: '#bbf7d0' },
+  pendingBadge:  { backgroundColor: '#fff7ed', borderWidth: 1, borderColor: '#fed7aa' },
+  approvalText:  { fontSize: 13, fontWeight: '800' },
+  approvedText:  { color: '#065f46' },
+  pendingText:   { color: '#9a3412' },
+
+  // Cards
   card: {
-    backgroundColor: '#fff', borderRadius: 16, padding: 16,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+    backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
+    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6, elevation: 1,
     gap: 10,
   },
-  cardRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  cardTitle: { fontSize: 14, fontWeight: '800', color: '#0f172a' },
-  cardSub: { fontSize: 12, color: '#64748b', marginTop: 2 },
-  cardVal: { fontSize: 14, color: '#334155', fontWeight: '600' },
+  cardRow:   { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  cardTitle: { fontSize: 13, fontWeight: '900', color: '#0f172a', textTransform: 'uppercase', letterSpacing: 0.5 },
+  cardSub:   { fontSize: 12, color: '#64748b', marginTop: 2 },
+  cardVal:   { fontSize: 15, color: '#334155', fontWeight: '600' },
+
+  // Skills
   skillsWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   skillChip: {
-    backgroundColor: '#f0fdfa', borderWidth: 1, borderColor: '#99f6e4',
-    paddingHorizontal: 12, paddingVertical: 5, borderRadius: 20,
+    backgroundColor: TEAL_BG, borderWidth: 1.5, borderColor: '#99f6e4',
+    paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20,
   },
-  skillText: { fontSize: 13, color: '#0f766e', fontWeight: '600' },
-  statsRow: { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center' },
-  statItem: { alignItems: 'center', flex: 1 },
-  statVal: { fontSize: 20, fontWeight: '900', color: '#0f766e' },
-  statLabel: { fontSize: 11, color: '#94a3b8', marginTop: 2, fontWeight: '600' },
-  statDivider: { width: 1, height: 36, backgroundColor: '#e2e8f0' },
+  skillText: { fontSize: 13, color: TEAL, fontWeight: '700', textTransform: 'capitalize' },
+
+  // Stats
+  statsRow:    { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 4 },
+  statItem:    { alignItems: 'center', flex: 1 },
+  statVal:     { fontSize: 22, fontWeight: '900', color: '#0f172a' },
+  statLabel:   { fontSize: 11, color: '#94a3b8', marginTop: 3, fontWeight: '700' },
+  statDivider: { width: 1, height: 36, backgroundColor: '#E5E7EB' },
+
+  // Logout
   logoutBtn: {
-    backgroundColor: '#fff', borderRadius: 14, padding: 16,
+    backgroundColor: '#FFFFFF', borderRadius: 12, padding: 16,
     alignItems: 'center', borderWidth: 1.5, borderColor: '#fecaca',
     marginTop: 4,
   },
-  logoutText: { color: '#DC2626', fontWeight: '700', fontSize: 15 },
+  logoutText: { color: '#DC2626', fontWeight: '800', fontSize: 15 },
 });

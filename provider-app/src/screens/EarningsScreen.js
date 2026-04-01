@@ -69,22 +69,23 @@ export default function EarningsScreen() {
 }
 
 const s = StyleSheet.create({
-  wrap: { padding: 16, gap: 16, backgroundColor: '#f0fdfa', flexGrow: 1 },
+  wrap: { padding: 16, gap: 16, backgroundColor: '#F9FAFB', flexGrow: 1 },
   hero: {
-    backgroundColor: '#0f766e', borderRadius: 20, padding: 24,
+    backgroundColor: '#0d9488', borderRadius: 16, padding: 24,
     alignItems: 'center',
-    shadowColor: '#0f766e', shadowOpacity: 0.3, shadowRadius: 12,
+    shadowColor: '#0d9488', shadowOpacity: 0.3, shadowRadius: 12,
     shadowOffset: { width: 0, height: 4 }, elevation: 6,
   },
-  heroLabel: { fontSize: 13, color: '#99f6e4', fontWeight: '600', letterSpacing: 0.5 },
+  heroLabel: { fontSize: 13, color: '#ccfbf1', fontWeight: '700', letterSpacing: 0.5 },
   heroVal: { fontSize: 44, fontWeight: '900', color: '#fff', marginTop: 4 },
-  heroSub: { fontSize: 13, color: '#ccfbf1', marginTop: 4 },
+  heroSub: { fontSize: 13, color: '#99f6e4', marginTop: 4, fontWeight: '500' },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   card: {
     flex: 1, minWidth: '45%',
-    backgroundColor: '#fff', borderRadius: 14, padding: 16,
-    shadowColor: '#000', shadowOpacity: 0.05, shadowRadius: 6,
-    shadowOffset: { width: 0, height: 2 }, elevation: 2,
+    backgroundColor: '#FFFFFF', borderRadius: 14, padding: 16,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
+    shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 6,
+    shadowOffset: { width: 0, height: 2 }, elevation: 1,
   },
   cardVal: { fontSize: 26, fontWeight: '900' },
   cardLabel: { fontSize: 13, fontWeight: '700', color: '#334155', marginTop: 4 },

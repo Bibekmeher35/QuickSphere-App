@@ -223,7 +223,7 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
   if (loading) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator size="large" color="#0F172A" />
+        <ActivityIndicator size="large" color="#0d9488" />
         <Text style={styles.loadingText}>Loading job details...</Text>
       </View>
     );
@@ -248,6 +248,11 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
   return (
     <View style={{ flex: 1 }}>
       <ScrollView contentContainerStyle={styles.container} showsVerticalScrollIndicator={false}>
+
+        {/* ── Back button ── */}
+        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+          <Text style={styles.backBtnText}>‹  Back to Jobs</Text>
+        </TouchableOpacity>
 
         {/* ── Service Header ── */}
         <View style={[styles.heroCard, { borderLeftColor: cfg.color }]}>
@@ -444,18 +449,24 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', gap: 12, padding: 24 },
+  center: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F9FAFB', gap: 12, padding: 24 },
   loadingText: { color: '#64748B', fontSize: 15, fontWeight: '600' },
   errorIcon: { fontSize: 40 },
   errorTitle: { fontSize: 17, fontWeight: '800', color: '#0F172A' },
   errorSubtitle: { fontSize: 13, color: '#64748B', textAlign: 'center' },
   retryBtn: {
-    marginTop: 8, backgroundColor: '#0F172A', paddingHorizontal: 24, paddingVertical: 12,
-    borderRadius: 14,
+    marginTop: 8, backgroundColor: '#0d9488', paddingHorizontal: 24, paddingVertical: 12,
+    borderRadius: 12,
   },
   retryText: { color: '#fff', fontWeight: '700', fontSize: 15 },
 
-  container: { padding: 16, paddingBottom: 40, gap: 16, backgroundColor: '#F8FAFC' },
+  backBtn: {
+    flexDirection: 'row', alignItems: 'center',
+    paddingVertical: 8, paddingHorizontal: 4, marginBottom: 4,
+  },
+  backBtnText: { fontSize: 16, fontWeight: '700', color: '#0d9488' },
+
+  container: { padding: 16, paddingBottom: 40, gap: 16, backgroundColor: '#F9FAFB' },
 
   heroCard: {
     backgroundColor: '#FFFFFF', borderRadius: 20, padding: 18,
@@ -540,8 +551,8 @@ const styles = StyleSheet.create({
   },
   actionBtnDisabled: { opacity: 0.6 },
   acceptBtn: {
-    backgroundColor: '#0F172A',
-    shadowColor: '#0F172A', shadowOpacity: 0.2, shadowRadius: 10,
+    backgroundColor: '#0d9488',
+    shadowColor: '#0d9488', shadowOpacity: 0.25, shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 }, elevation: 5,
   },
   actionBtnIcon: { fontSize: 16 },
@@ -551,8 +562,8 @@ const styles = StyleSheet.create({
   rejectBtnText: { color: '#DC2626', fontSize: 15, fontWeight: '800' },
 
   startBtn: {
-    backgroundColor: '#4F46E5',
-    shadowColor: '#4F46E5', shadowOpacity: 0.25, shadowRadius: 10,
+    backgroundColor: '#0d9488',
+    shadowColor: '#0d9488', shadowOpacity: 0.25, shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 }, elevation: 5,
   },
 

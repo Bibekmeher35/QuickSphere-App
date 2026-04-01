@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, View } from 'react-native';
-
+import { Alert, FlatList, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/api';
-import { useAuth } from '../context/AuthContext';
 
 export default function CategoryScreen({ navigation }) {
-  const { logout } = useAuth();
   const [categories, setCategories] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -23,48 +21,42 @@ export default function CategoryScreen({ navigation }) {
       }
     }
     load();
-    return () => {
-      mounted = false;
-    };
+    return () => { mounted = false; };
   }, []);
 
   const getCategoryIcon = (name) => {
     const n = String(name).toLowerCase();
-    if (n.includes('clean')) return '🧹';
-    if (n.includes('repair') || n.includes('fix')) return '🔧';
-    if (n.includes('electric')) return '⚡';
-    if (n.includes('plumb')) return '🚰';
-    if (n.includes('paint')) return '🎨';
-    if (n.includes('beauty') || n.includes('salon') || n.includes('hair')) return '✂️';
-    if (n.includes('move') || n.includes('pack')) return '📦';
-    return '✨'; // Default sleek spark
+    if (n.includes('clean')) return 'sparkles';
+    if (n.includes('repair') || n.includes('fix')) return 'hammer';
+    if (n.includes('electric')) return 'flash';
+    if (n.includes('plumb')) return 'water';
+    if (n.includes('paint')) return 'color-palette';
+    if (n.includes('beauty') || n.includes('salon') || n.includes('hair')) return 'cut';
+    if (n.includes('move') || n.includes('pack')) return 'cube';
+    if (n.includes('ac') || n.includes('hvac') || n.includes('air')) return 'snow';
+    if (n.includes('pest')) return 'bug';
+    if (n.includes('garden') || n.includes('lawn')) return 'leaf';
+    if (n.includes('security') || n.includes('cctv')) return 'lock-closed';
+    return 'star';
   };
+
+  const canGoBack = navigation.canGoBack();
 
   return (
     <View style={styles.container}>
-      {/* Premium Header */}
+      {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerTop}>
-          <Text style={styles.title}>Services</Text>
-          <View style={styles.actionsRow}>
-            <Pressable 
-              onPress={() => navigation.navigate('BookingHistory')} 
-              style={({ pressed }) => [styles.pillBtn, pressed && styles.pillBtnPressed]}
-            >
-              <Text style={styles.pillBtnText}>History</Text>
-            </Pressable>
-            <Pressable
-              onPress={async () => {
-                await logout();
-                navigation.reset({ index: 0, routes: [{ name: 'Auth' }] });
-              }}
-              style={({ pressed }) => [styles.pillBtnOutlined, pressed && styles.pillBtnPressed]}
-            >
-              <Text style={styles.pillBtnOutlinedText}>Logout</Text>
-            </Pressable>
+        <View style={styles.headerRow}>
+          {canGoBack && (
+            <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+              <Text style={styles.backBtnText}>‹</Text>
+            </TouchableOpacity>
+          )}
+          <View style={styles.headerTextWrap}>
+            <Text style={styles.title}>All Services</Text>
+            <Text style={styles.subtitle}>{categories.length} categories available</Text>
           </View>
         </View>
-        <Text style={styles.subtitle}>What do you need help with today?</Text>
       </View>
 
       <FlatList
@@ -72,25 +64,25 @@ export default function CategoryScreen({ navigation }) {
         keyExtractor={(item) => String(item)}
         refreshing={loading}
         onRefresh={() => setLoading(true)}
+        numColumns={2}
         contentContainerStyle={styles.listContent}
+        columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
           <Pressable
             style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
             onPress={() => navigation.navigate('ServiceList', { category: item })}
           >
-            <View style={styles.cardLeft}>
-              <View style={styles.iconWrap}>
-                <Text style={styles.icon}>{getCategoryIcon(item)}</Text>
-              </View>
-              <Text style={styles.cardTitle}>{String(item)}</Text>
+            <View style={styles.iconWrap}>
+              <Ionicons name={getCategoryIcon(item)} size={28} color={AMBER} />
             </View>
-            <Text style={styles.chevron}>›</Text>
+            <Text style={styles.cardTitle}>{String(item)}</Text>
+            <Text style={styles.cardArrow}>→</Text>
           </Pressable>
         )}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
-            <Text style={styles.emptyIcon}>🔍</Text>
+            <Ionicons name="search" size={40} color="#9CA3AF" style={{ marginBottom: 12, opacity: 0.6 }} />
             <Text style={styles.emptyTitle}>{loading ? 'Loading Services...' : 'No Categories Found'}</Text>
           </View>
         }
@@ -99,65 +91,63 @@ export default function CategoryScreen({ navigation }) {
   );
 }
 
-const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#fdfdfd' },
+const AMBER = '#F97316';
 
-  // Header 
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: '#F9FAFB' },
+
   header: {
     backgroundColor: '#FFFFFF',
-    paddingTop: 24, 
+    paddingTop: 20,
     paddingHorizontal: 20,
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.05, shadowRadius: 6, elevation: 2,
+    borderBottomColor: '#F3F4F6',
   },
-  headerTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 },
-  title: { fontSize: 28, fontWeight: '800', color: '#0F172A', letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, color: '#64748B', fontWeight: '500', letterSpacing: 0.2 },
-
-  // Action Buttons
-  actionsRow: { flexDirection: 'row', gap: 8 },
-  pillBtn: { 
-    paddingVertical: 8, paddingHorizontal: 14, 
-    backgroundColor: '#EFF6FF', borderRadius: 12,
-    borderWidth: 1, borderColor: '#DBEAFE'
-  },
-  pillBtnText: { color: '#2563EB', fontWeight: '700', fontSize: 13 },
-  pillBtnOutlined: {
-    paddingVertical: 8, paddingHorizontal: 14, 
-    backgroundColor: '#FFFFFF', borderRadius: 12,
-    borderWidth: 1, borderColor: '#E2E8F0'
-  },
-  pillBtnOutlinedText: { color: '#64748B', fontWeight: '700', fontSize: 13 },
-  pillBtnPressed: { transform: [{ scale: 0.95 }], opacity: 0.8 },
-
-  // List Items
-  listContent: { padding: 16, paddingBottom: 40, gap: 12 },
-  card: { 
-    flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: 16, 
-    borderRadius: 20, 
-    backgroundColor: '#FFFFFF', 
-    borderWidth: 1, borderColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.06, shadowRadius: 8, elevation: 3 
-  },
-  cardPressed: { backgroundColor: '#F8FAFC', transform: [{ scale: 0.98 }] },
-  
-  cardLeft: { flexDirection: 'row', alignItems: 'center', gap: 14 },
-  iconWrap: { 
-    width: 46, height: 46, borderRadius: 14, 
-    backgroundColor: '#F8FAFC', 
+  headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  backBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: '#F3F4F6',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#F1F5F9'
   },
-  icon: { fontSize: 22 },
-  cardTitle: { fontSize: 17, fontWeight: '700', color: '#1E293B', textTransform: 'capitalize' },
-  chevron: { fontSize: 24, color: '#CBD5E1', fontWeight: '300', marginTop: -2 },
+  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
+  headerTextWrap: { flex: 1 },
+  title: { fontSize: 26, fontWeight: '900', color: '#000000', letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '600', marginTop: 2 },
 
-  // Empty State
+  listContent: { padding: 16, paddingBottom: 40, gap: 14 },
+  columnWrapper: { gap: 14 },
+  card: {
+    flex: 1,
+    aspectRatio: 0.95,
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 16,
+    borderRadius: 16,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    gap: 8,
+  },
+  cardPressed: { backgroundColor: '#FFF7ED', transform: [{ scale: 0.96 }] },
+  iconWrap: {
+    width: 60, height: 60, borderRadius: 30,
+    backgroundColor: '#FFF7ED',
+    alignItems: 'center', justifyContent: 'center',
+    shadowColor: AMBER, shadowOpacity: 0.12, shadowRadius: 8, elevation: 3,
+  },
+  icon: { fontSize: 30 },
+  cardTitle: {
+    fontSize: 15, fontWeight: '900', color: '#000000',
+    textTransform: 'capitalize', textAlign: 'center', lineHeight: 19,
+  },
+  cardArrow: { fontSize: 14, color: AMBER, fontWeight: '900' },
+
   emptyWrap: { alignItems: 'center', marginTop: 80, gap: 12 },
   emptyIcon: { fontSize: 48, opacity: 0.5 },
-  emptyTitle: { fontSize: 16, color: '#94A3B8', fontWeight: '600' },
+  emptyTitle: { fontSize: 16, color: '#9CA3AF', fontWeight: '700' },
 });
-

@@ -18,12 +18,12 @@ import { api } from '../api/api';
 
 // ─── Status config ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  pending:   { color: '#EA580C', bg: '#FFEDD5', icon: '○', label: 'Pending'   },
-  accepted:  { color: '#0284C7', bg: '#E0F2FE', icon: '✓', label: 'Accepted'  },
-  active:    { color: '#7C3AED', bg: '#EDE9FE', icon: '↻', label: 'In Progress' },
-  completed: { color: '#16A34A', bg: '#DCFCE7', icon: '✔', label: 'Completed' },
-  paid:      { color: '#059669', bg: '#D1FAE5', icon: '💳', label: 'Paid' },
-  cancelled: { color: '#E11D48', bg: '#FFE4E6', icon: '✕', label: 'Cancelled' },
+  pending:   { color: '#F97316', bg: '#FFF7ED', icon: '○', label: 'Pending'   },
+  accepted:  { color: '#F97316', bg: '#FFF7ED', icon: '✓', label: 'Accepted'  },
+  active:    { color: '#F97316', bg: '#FFF7ED', icon: '↻', label: 'In Progress' },
+  completed: { color: '#000000', bg: '#F3F4F6', icon: '✔', label: 'Completed' },
+  paid:      { color: '#000000', bg: '#F3F4F6', icon: '💳', label: 'Paid' },
+  cancelled: { color: '#DC2626', bg: '#FEF2F2', icon: '✕', label: 'Cancelled' },
 };
 
 const getStatus = (s = '') => STATUS_CONFIG[s.toLowerCase()] || {
@@ -233,7 +233,7 @@ export default function BookingHistoryScreen({ navigation }) {
 
   return (
     <View style={styles.root}>
-      <StatusBar backgroundColor="#2874F0" barStyle="light-content" />
+      <StatusBar backgroundColor="#FFFFFF" barStyle="dark-content" />
 
       {/* ── Header ── */}
       <View style={styles.header}>
@@ -307,129 +307,129 @@ export default function BookingHistoryScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F8FAFC' },
+  root: { flex: 1, backgroundColor: '#FFFFFF' },
 
   // Header
   header: {
     backgroundColor: '#FFFFFF',
     paddingTop: 16,
-    paddingHorizontal: 20,
+    paddingHorizontal: 24,
     paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
+    borderBottomWidth: 1.5,
+    borderBottomColor: '#E5E7EB',
   },
   headerTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 16 },
-  headerTitle: { color: '#0F172A', fontSize: 24, fontWeight: '800', letterSpacing: 0.2 },
+  headerTitle: { color: '#000000', fontSize: 28, fontWeight: '900', letterSpacing: -0.5 },
   headerBadge: {
-    marginLeft: 10, backgroundColor: '#EFF6FF',
-    borderRadius: 12, paddingHorizontal: 8, paddingVertical: 2,
-    borderWidth: 1, borderColor: '#BFDBFE'
+    marginLeft: 12, backgroundColor: '#F3F4F6',
+    borderRadius: 8, paddingHorizontal: 10, paddingVertical: 4,
+    borderWidth: 1.5, borderColor: '#E5E7EB'
   },
-  headerBadgeText: { color: '#1D4ED8', fontSize: 13, fontWeight: '800' },
+  headerBadgeText: { color: '#000000', fontSize: 13, fontWeight: '900' },
 
   // Search
   searchBar: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#F1F5F9', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10,
-    borderWidth: 1.5, borderColor: '#E2E8F0',
+    backgroundColor: '#F9FAFB', borderRadius: 8,
+    paddingHorizontal: 16, paddingVertical: 14,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
   },
-  searchIcon: { fontSize: 16, marginRight: 8, opacity: 0.6 },
-  searchInput: { flex: 1, fontSize: 15, color: '#334155', padding: 0, fontWeight: '500' },
-  clearBtn: { fontSize: 14, color: '#94A3B8', paddingHorizontal: 6, fontWeight: '800' },
+  searchIcon: { fontSize: 18, marginRight: 10, opacity: 0.8 },
+  searchInput: { flex: 1, fontSize: 15, color: '#000000', padding: 0, fontWeight: '600' },
+  clearBtn: { fontSize: 13, color: '#9CA3AF', paddingHorizontal: 6, fontWeight: '800' },
 
   // Filter chips
-  filtersContainer: { paddingHorizontal: 16, paddingVertical: 12, gap: 10 },
+  filtersContainer: { paddingHorizontal: 24, paddingVertical: 16, gap: 10 },
   chip: {
     paddingHorizontal: 18, paddingVertical: 8,
-    borderRadius: 20, backgroundColor: '#FFFFFF',
-    borderWidth: 1, borderColor: '#E2E8F0',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 1 }, shadowOpacity: 0.05, shadowRadius: 2, elevation: 1
+    borderRadius: 8, backgroundColor: '#FFFFFF',
+    borderWidth: 1.5, borderColor: '#E5E7EB',
   },
-  chipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  chipText: { fontSize: 13, fontWeight: '700', color: '#64748B' },
+  chipActive: { backgroundColor: '#F97316', borderColor: '#F97316' },
+  chipText: { fontSize: 14, fontWeight: '800', color: '#4B5563' },
   chipTextActive: { color: '#FFFFFF' },
 
   // Summary strip
-  summaryStrip: { paddingHorizontal: 20, paddingBottom: 10 },
-  summaryText: { fontSize: 13, color: '#94A3B8', fontWeight: '600' },
+  summaryStrip: { paddingHorizontal: 24, paddingBottom: 12 },
+  summaryText: { fontSize: 14, color: '#6B7280', fontWeight: '700' },
 
   // List
-  listContent: { paddingHorizontal: 16, paddingBottom: 32, paddingTop: 6 },
+  listContent: { paddingHorizontal: 24, paddingBottom: 40, paddingTop: 6 },
 
   // Card
   card: {
-    backgroundColor: '#FFFFFF', borderRadius: 20, marginBottom: 16,
-    borderWidth: 1, borderColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOffset: { width: 0, height: 4 }, shadowOpacity: 0.08, shadowRadius: 10, elevation: 3,
+    backgroundColor: '#FFFFFF', borderRadius: 12, marginBottom: 16,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
     overflow: 'hidden',
   },
-  cardPressed: { backgroundColor: '#F8FAFC', transform: [{ scale: 0.99 }] },
+  cardPressed: { backgroundColor: '#F9FAFB', transform: [{ scale: 0.99 }] },
 
   cardHeader: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 18, paddingTop: 18, paddingBottom: 14,
+    paddingHorizontal: 20, paddingTop: 20, paddingBottom: 16,
   },
   serviceIconWrap: {
-    width: 48, height: 48, borderRadius: 12,
-    backgroundColor: '#F8FAFC', alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1, borderColor: '#F1F5F9'
+    width: 52, height: 52, borderRadius: 8,
+    backgroundColor: '#F9FAFB', alignItems: 'center', justifyContent: 'center',
+    borderWidth: 1.5, borderColor: '#E5E7EB'
   },
-  serviceIcon: { fontSize: 22 },
-  serviceName: { fontSize: 17, fontWeight: '800', color: '#0F172A', letterSpacing: -0.3 },
-  bookingId: { fontSize: 12, color: '#94A3B8', marginTop: 3, fontWeight: '600', letterSpacing: 0.5 },
+  serviceIcon: { fontSize: 24 },
+  serviceName: { fontSize: 18, fontWeight: '900', color: '#000000', letterSpacing: -0.3 },
+  bookingId: { fontSize: 13, color: '#6B7280', marginTop: 4, fontWeight: '700', letterSpacing: 0.5 },
 
   statusBadge: {
     flexDirection: 'row', alignItems: 'center',
-    paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8,
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8,
+    borderWidth: 1.5, borderColor: '#E5E7EB',
   },
-  statusIcon: { fontSize: 11, fontWeight: '900', marginRight: 4 },
-  statusText: { fontSize: 12, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.3 },
+  statusIcon: { fontSize: 12, fontWeight: '900', marginRight: 6 },
+  statusText: { fontSize: 12, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 0.3 },
 
   // Dashed divider
   dashedDividerWrapper: {
-    marginHorizontal: 18,
-    marginBottom: 10,
+    marginHorizontal: 20,
+    marginBottom: 12,
     overflow: 'hidden',
   },
   dashedText: {
-    color: '#E2E8F0',
+    color: '#D1D5DB',
     fontSize: 16,
-    letterSpacing: 2,
+    letterSpacing: 3,
     fontWeight: '300',
   },
 
   // Details
-  detailsRow: { flexDirection: 'row', paddingHorizontal: 18, paddingBottom: 14 },
+  detailsRow: { flexDirection: 'row', paddingHorizontal: 20, paddingBottom: 16 },
   detailBlock: { flex: 1 },
-  detailDivider: { width: 1, backgroundColor: '#F1F5F9', marginHorizontal: 16 },
-  detailLabel: { fontSize: 10, color: '#94A3B8', fontWeight: '800', letterSpacing: 0.8, marginBottom: 4 },
-  detailValue: { fontSize: 14, color: '#0F172A', fontWeight: '700' },
+  detailDivider: { width: 1.5, backgroundColor: '#E5E7EB', marginHorizontal: 16 },
+  detailLabel: { fontSize: 11, color: '#6B7280', fontWeight: '800', letterSpacing: 1, marginBottom: 4 },
+  detailValue: { fontSize: 15, color: '#000000', fontWeight: '900' },
 
   // Footer
   cardFooter: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    borderTopWidth: 1, borderTopColor: '#F1F5F9',
-    paddingHorizontal: 18, paddingVertical: 14,
-    backgroundColor: '#F8FAFC',
+    borderTopWidth: 1.5, borderTopColor: '#E5E7EB',
+    paddingHorizontal: 20, paddingVertical: 16,
+    backgroundColor: '#FFFFFF',
   },
-  viewDetails: { fontSize: 13, color: '#3B82F6', fontWeight: '800' },
+  viewDetails: { fontSize: 14, color: '#000000', fontWeight: '900' },
   rateChip: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#FFFBEB', borderRadius: 8,
-    paddingHorizontal: 10, paddingVertical: 6, gap: 4,
-    borderWidth: 1, borderColor: '#FEF3C7'
+    backgroundColor: '#F97316', borderRadius: 8,
+    paddingHorizontal: 12, paddingVertical: 8, gap: 6,
+    borderWidth: 1.5, borderColor: '#F97316',
+    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 6, elevation: 4,
   },
-  rateStar: { fontSize: 13, color: '#F59E0B' },
-  rateText: { fontSize: 12, color: '#D97706', fontWeight: '800' },
+  rateStar: { fontSize: 14, color: '#FFFFFF' },
+  rateText: { fontSize: 13, color: '#FFFFFF', fontWeight: '900' },
 
   // Loading skeletons
-  loadingWrap: { padding: 16, gap: 16 },
-  skeleton: { height: 160, borderRadius: 16, backgroundColor: '#E2E8F0' },
+  loadingWrap: { padding: 24, gap: 16 },
+  skeleton: { height: 160, borderRadius: 12, backgroundColor: '#F3F4F6' },
 
   // Empty
   emptyWrap: { alignItems: 'center', paddingTop: 80, paddingHorizontal: 32 },
   emptyIllustration: { fontSize: 72, marginBottom: 20 },
-  emptyTitle: { fontSize: 19, fontWeight: '800', color: '#0F172A', marginBottom: 8, textAlign: 'center' },
-  emptySubtitle: { fontSize: 15, color: '#64748B', textAlign: 'center', lineHeight: 22, fontWeight: '500' },
+  emptyTitle: { fontSize: 20, fontWeight: '900', color: '#000000', marginBottom: 8, textAlign: 'center' },
+  emptySubtitle: { fontSize: 16, color: '#6B7280', textAlign: 'center', lineHeight: 24, fontWeight: '600' },
 });

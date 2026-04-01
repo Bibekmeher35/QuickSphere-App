@@ -7,6 +7,7 @@ import {
   StyleSheet,
   Text,
   TextInput,
+  TouchableOpacity,
   View,
 } from 'react-native';
 
@@ -146,12 +147,19 @@ export default function ProviderListScreen({ route, navigation }) {
 
   return (
     <View style={styles.container}>
-      {/* ── Header ── */}
-      <View style={styles.header}>
-        <Text style={styles.title}>Available Pros</Text>
-        <Text style={styles.resultCount}>
-          {filteredProviders.length} provider{filteredProviders.length !== 1 ? 's' : ''} found
-        </Text>
+      {/* ── Header + Search ── */}
+      <View style={styles.headerSection}>
+        <View style={styles.header}>
+          <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
+            <Text style={styles.backBtnText}>‹</Text>
+          </TouchableOpacity>
+          <View style={styles.headerText}>
+            <Text style={styles.title}>Available Pros</Text>
+            <Text style={styles.resultCount}>
+              {filteredProviders.length} provider{filteredProviders.length !== 1 ? 's' : ''} found
+            </Text>
+          </View>
+        </View>
 
         {/* Search bar */}
         <View style={styles.searchBar}>
@@ -297,96 +305,102 @@ export default function ProviderListScreen({ route, navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F8FAFC', position: 'relative' },
+  container: { flex: 1, backgroundColor: '#FFFFFF', position: 'relative' },
 
-  // Header
+  // Header section (header + search + chips)
+  headerSection: {
+    backgroundColor: '#FFFFFF',
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F4F6',
+  },
+
+  // Header row
   header: {
     backgroundColor: '#FFFFFF',
-    paddingTop: 24,
+    paddingTop: 20,
     paddingHorizontal: 20,
-    paddingBottom: 16,
-    borderBottomWidth: 1,
-    borderBottomColor: '#F1F5F9',
-    shadowColor: '#64748B',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.05,
-    shadowRadius: 6,
-    elevation: 2,
+    paddingBottom: 12,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
   },
+  backBtn: {
+    width: 40, height: 40, borderRadius: 20,
+    backgroundColor: '#F3F4F6',
+    alignItems: 'center', justifyContent: 'center',
+    flexShrink: 0,
+  },
+  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
+  headerText: { flex: 1 },
   title: {
-    fontSize: 28,
+    fontSize: 24,
     fontWeight: '900',
-    color: '#0F172A',
+    color: '#000000',
     letterSpacing: -0.5,
-    marginBottom: 4,
   },
   resultCount: {
-    fontSize: 13,
-    color: '#64748B',
-    fontWeight: '600',
-    marginBottom: 14,
+    fontSize: 14,
+    color: '#6B7280',
+    fontWeight: '700',
+    marginTop: 2,
   },
 
   // Search bar
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F1F5F9',
-    borderRadius: 12,
-    paddingHorizontal: 14,
-    paddingVertical: 10,
+    backgroundColor: '#F9FAFB',
+    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     borderWidth: 1.5,
-    borderColor: '#E2E8F0',
+    borderColor: '#E5E7EB',
+    marginHorizontal: 20,
     marginBottom: 12,
   },
-  searchIcon: { fontSize: 14, marginRight: 8, opacity: 0.6 },
+  searchIcon: { fontSize: 16, marginRight: 10, opacity: 0.8 },
   searchInput: {
     flex: 1,
-    fontSize: 14,
-    color: '#334155',
+    fontSize: 15,
+    color: '#000000',
     padding: 0,
-    fontWeight: '500',
+    fontWeight: '600',
   },
-  clearBtn: { fontSize: 13, color: '#94A3B8', paddingHorizontal: 6, fontWeight: '800' },
+  clearBtn: { fontSize: 13, color: '#9CA3AF', paddingHorizontal: 6, fontWeight: '800' },
 
   // Filter chips
-  chipRow: { gap: 8, paddingBottom: 4 },
+  chipRow: { gap: 10, paddingBottom: 4 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    borderRadius: 8,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 5,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+    gap: 6,
   },
-  chipActive: { backgroundColor: '#0F172A', borderColor: '#0F172A' },
-  chipIcon: { fontSize: 13 },
+  chipActive: { backgroundColor: '#F97316', borderColor: '#F97316' },
+  chipIcon: { fontSize: 14 },
   chipText: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#64748B',
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#4B5563',
     textTransform: 'capitalize',
   },
   chipTextActive: { color: '#FFFFFF' },
 
   // List
-  listContent: { padding: 16, paddingBottom: 40, gap: 16 },
+  listContent: { padding: 24, paddingBottom: 40, gap: 16 },
 
   // Card
   card: {
-    padding: 16,
-    borderRadius: 24,
+    padding: 20,
+    borderRadius: 12,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1,
-    borderColor: '#F1F5F9',
-    shadowColor: '#64748B',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 10,
-    elevation: 3,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
     overflow: 'hidden',
   },
   cardDisabled: { opacity: 0.5 },
@@ -396,88 +410,84 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F3F4F6',
     paddingHorizontal: 12,
-    paddingVertical: 5,
+    paddingVertical: 6,
     borderBottomLeftRadius: 12,
-    borderWidth: 1,
-    borderColor: '#A7F3D0',
-    borderTopWidth: 0,
-    borderRightWidth: 0,
+    borderBottomWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderColor: '#E5E7EB',
   },
   nearbyRibbonText: {
     fontSize: 11,
-    fontWeight: '800',
-    color: '#059669',
+    fontWeight: '900',
+    color: '#000000',
   },
 
   // Card header
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 14,
+    marginBottom: 16,
   },
   avatar: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: '#EFF6FF',
+    width: 56,
+    height: 56,
+    borderRadius: 8,
+    backgroundColor: '#F3F4F6',
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 14,
-    borderWidth: 1.5,
-    borderColor: '#DBEAFE',
+    marginRight: 16,
   },
   avatarNearby: {
-    borderColor: '#6EE7B7',
-    backgroundColor: '#ECFDF5',
+    backgroundColor: '#F97316',
   },
-  avatarText: { fontSize: 18, fontWeight: '800', color: '#2563EB' },
+  avatarText: { fontSize: 18, fontWeight: '900', color: '#000000' },
   providerInfo: { flex: 1 },
   providerName: {
     fontSize: 18,
-    fontWeight: '800',
-    color: '#0F172A',
-    marginBottom: 4,
+    fontWeight: '900',
+    color: '#000000',
+    marginBottom: 6,
   },
 
   // Rating
-  ratingBadge: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  star: { fontSize: 14, color: '#F59E0B' },
-  ratingText: { fontSize: 13, fontWeight: '800', color: '#B45309' },
-  ratingCount: { fontSize: 12, fontWeight: '600', color: '#94A3B8' },
-  ratingNew: { fontSize: 12, fontWeight: '700', color: '#94A3B8', fontStyle: 'italic' },
+  ratingBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  star: { fontSize: 14, color: '#000000' },
+  ratingText: { fontSize: 14, fontWeight: '800', color: '#000000' },
+  ratingCount: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
+  ratingNew: { fontSize: 13, fontWeight: '800', color: '#6B7280' },
 
   // Location row
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    borderRadius: 12,
-    marginBottom: 12,
-    gap: 6,
-    borderWidth: 1,
-    borderColor: '#F1F5F9',
+    backgroundColor: '#F9FAFB',
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 16,
+    gap: 8,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
   },
-  locPin: { fontSize: 13 },
+  locPin: { fontSize: 14 },
   locText: {
     flex: 1,
-    fontSize: 13,
-    color: '#475569',
-    fontWeight: '600',
+    fontSize: 14,
+    color: '#374151',
+    fontWeight: '700',
   },
   nearbyTag: {
-    backgroundColor: '#DCFCE7',
+    backgroundColor: '#F97316',
     paddingHorizontal: 8,
-    paddingVertical: 3,
+    paddingVertical: 4,
     borderRadius: 6,
   },
   nearbyTagText: {
     fontSize: 10,
-    fontWeight: '800',
-    color: '#16A34A',
+    fontWeight: '900',
+    color: '#FFFFFF',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -486,50 +496,51 @@ const styles = StyleSheet.create({
   skillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 8,
-    marginBottom: 14,
+    gap: 10,
+    marginBottom: 20,
   },
   skillPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F8FAFC',
-    paddingHorizontal: 10,
-    paddingVertical: 5,
-    borderRadius: 10,
-    borderWidth: 1,
-    borderColor: '#E2E8F0',
-    gap: 5,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1.5,
+    borderColor: '#E5E7EB',
+    gap: 6,
   },
   skillIcon: { fontSize: 12 },
   skillText: {
-    fontSize: 12,
-    color: '#475569',
-    fontWeight: '700',
+    fontSize: 13,
+    color: '#000000',
+    fontWeight: '800',
     textTransform: 'capitalize',
   },
 
   // Book button
   bookBtn: {
-    backgroundColor: '#0F172A',
-    paddingVertical: 14,
-    borderRadius: 14,
+    backgroundColor: '#F97316',
+    paddingVertical: 16,
+    borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
   },
-  bookBtnNearby: { backgroundColor: '#059669' },
-  bookBtnPressed: { opacity: 0.85, transform: [{ scale: 0.99 }] },
+  bookBtnNearby: { backgroundColor: '#F97316' },
+  bookBtnPressed: { opacity: 0.75 },
   bookBtnText: {
     color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '800',
+    fontSize: 16,
+    fontWeight: '900',
     letterSpacing: 0.5,
   },
 
   // Empty
-  emptyWrap: { alignItems: 'center', marginTop: 80, gap: 12 },
+  emptyWrap: { alignItems: 'center', marginTop: 80, gap: 14 },
   emptyIcon: { fontSize: 48, opacity: 0.5 },
-  emptyTitle: { fontSize: 16, color: '#94A3B8', fontWeight: '600', textAlign: 'center' },
-  clearAllText: { fontSize: 14, color: '#3B82F6', fontWeight: '700', marginTop: 8 },
+  emptyTitle: { fontSize: 18, color: '#9CA3AF', fontWeight: '800', textAlign: 'center' },
+  clearAllText: { fontSize: 15, color: '#000000', fontWeight: '900', marginTop: 10 },
 
   // Booking overlay
   bookingOverlay: {
@@ -540,9 +551,9 @@ const styles = StyleSheet.create({
     bottom: 0,
     justifyContent: 'center',
     alignItems: 'center',
-    backgroundColor: 'rgba(255,255,255,0.9)',
+    backgroundColor: 'rgba(255,255,255,0.95)',
     gap: 16,
     zIndex: 10,
   },
-  bookingText: { fontWeight: '800', color: '#0F172A', fontSize: 16 },
+  bookingText: { fontWeight: '900', color: '#000000', fontSize: 18 },
 });
