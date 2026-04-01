@@ -19,10 +19,12 @@ function createApp() {
   // MVP: open CORS for local development (Expo web preflights need explicit headers).
   app.use(
     cors({
-      // Local dev: allow any origin (multiple Expo apps + Vite on different ports).
-      origin: true,
+      origin: process.env.NODE_ENV === 'production' 
+        ? process.env.ALLOWED_ORIGINS?.split(',') || true
+        : true,
       methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization'],
+      credentials: true,
       optionsSuccessStatus: 204,
     })
   );
