@@ -13,6 +13,7 @@ import {
   View,
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
+import PremiumLoader from '../components/PremiumLoader';
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
 const TEAL     = '#0d9488';
@@ -166,6 +167,7 @@ export default function ProviderAuthScreen() {
   return (
     <View style={s.root}>
       <StatusBar barStyle="dark-content" backgroundColor="#FFFFFF" />
+      <PremiumLoader visible={loading} text={isLogin ? "Signing you in..." : "Registering provider..."} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}

@@ -1,6 +1,6 @@
 import axios from 'axios';
 
-const API_BASE = 'http://localhost:5001';
+const API_BASE = 'https://quicksphere-api.onrender.com';
 
 export const api = axios.create({
   baseURL: API_BASE,

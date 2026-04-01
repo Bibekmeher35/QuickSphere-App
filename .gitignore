@@ -12,3 +12,6 @@ server/.env
 dist/
 build/
 
+
+# Local Netlify folder
+.netlify

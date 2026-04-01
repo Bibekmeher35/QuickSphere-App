@@ -21,6 +21,7 @@ import {
 } from "react-native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
+import PremiumLoader from "../components/PremiumLoader";
 
 const { width, height } = Dimensions.get("window");
 
@@ -288,6 +289,7 @@ export default function AuthScreen() {
   return (
     <View style={styles.root}>
       <StatusBar barStyle="dark-content" />
+      <PremiumLoader visible={loading} text={isLogin ? 'Signing you in...' : 'Creating account...'} />
 
       <KeyboardAvoidingView
         style={{ flex: 1 }}

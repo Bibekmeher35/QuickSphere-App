@@ -31,5 +31,12 @@
     "react-native-web": "^0.20.0",
     "react-native-webview": "13.13.5"
   },
+  "expo": {
+    "doctor": {
+      "reactNativeDirectoryCheck": {
+        "exclude": ["react-native-razorpay", "@codearcade/expo-razorpay"]
+      }
+    }
+  },
   "private": true
 }

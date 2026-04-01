@@ -1,7 +1,7 @@
 {
   "expo": {
-    "name": "client",
-    "slug": "client",
+    "name": "QuickSphere",
+    "slug": "quicksphere",
     "version": "1.0.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -13,7 +13,7 @@
     },
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.anonymous.client"
+      "bundleIdentifier": "com.quicksphere.customer"
     },
     "android": {
       "adaptiveIcon": {
@@ -22,13 +22,20 @@
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
-      "package": "com.anonymous.client"
+      "package": "com.quicksphere.customer",
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "INTERNET",
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
     },
     "plugins": [
-        "@rnmapbox/maps",
+      "@rnmapbox/maps",
       [
         "expo-location",
         {
@@ -38,7 +45,10 @@
       ]
     ],
     "extra": {
-      "MAPBOX_TOKEN": "${MAPBOX_TOKEN}"
+      "MAPBOX_TOKEN": "${MAPBOX_TOKEN}",
+      "eas": {
+        "projectId": "952d716e-d83c-40ee-8037-948b284389ea"
+      }
     }
   }
 }
