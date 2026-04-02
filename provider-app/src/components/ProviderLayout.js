@@ -1,7 +1,18 @@
 import React from 'react';
 import { Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { LinearGradient } from 'expo-linear-gradient';
+
+function GradientView({ colors, start, end, style, children }) {
+  if (Platform.OS === 'web') {
+    return (
+      <View style={[style, { background: `linear-gradient(to right, ${colors[0]}, ${colors[1]})` }]}>
+        {children}
+      </View>
+    );
+  }
+  const LinearGradient = require('expo-linear-gradient').LinearGradient;
+  return <LinearGradient colors={colors} start={start} end={end} style={style}>{children}</LinearGradient>;
+}
 
 import ProviderBottomNav from './ProviderBottomNav';
 import { useAuth } from '../context/AuthContext';
@@ -17,7 +28,7 @@ export default function ProviderLayout({ children, subtitle }) {
 
   return (
     <SafeAreaView style={s.safe}>
-      <LinearGradient colors={['#0f766e', '#0d9488']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.header}>
+      <GradientView colors={['#0f766e', '#0d9488']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 0 }} style={s.header}>
         <View>
           <Text style={s.greeting}>Hi{name ? `, ${name}` : ''} 👋</Text>
           <Text style={s.sub}>{subtitle || 'Service provider'}</Text>
@@ -25,7 +36,7 @@ export default function ProviderLayout({ children, subtitle }) {
         <View style={s.badge}>
           <Text style={s.badgeText}>{(user?.name || 'P').charAt(0).toUpperCase()}</Text>
         </View>
-      </LinearGradient>
+      </GradientView>
       <View style={s.body}>{children}</View>
       <ProviderBottomNav />
     </SafeAreaView>
