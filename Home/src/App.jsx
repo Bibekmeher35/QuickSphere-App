@@ -1,12 +1,7 @@
-<<<<<<< HEAD
 import React, { useState, useEffect } from 'react';
 import Tilt from 'react-parallax-tilt';
 import { motion, useMotionValue, useSpring } from 'framer-motion';
 import './App.css';
-=======
-import React from "react";
-import "./App.css";
->>>>>>> 8fb87aa (Remaining changes)
 
 const DownloadIcon = () => (
   <svg
@@ -228,24 +223,15 @@ export default function App() {
       <nav className="navbar" id="top">
         <div className="logo">QuickSphere</div>
         <div className="nav-links">
-          <a href="#about" className="nav-link">
-            About
-          </a>
-          <a href="#features" className="nav-link">
-            Features
-          </a>
-          <a href="#how-it-works" className="nav-link">
-            How It Works
-          </a>
-          <a href="#download" className="nav-cta">
-            Download
-          </a>
+          <a href="#about" className="nav-link">About</a>
+          <a href="#features" className="nav-link">Features</a>
+          <a href="#how-it-works" className="nav-link">How It Works</a>
+          <a href="#download" className="nav-cta">Download</a>
         </div>
       </nav>
 
       {/* Hero Section */}
       <section className="hero" id="about">
-        {/* Animated gradient orbs */}
         <div className="hero-orb hero-orb-1" />
         <div className="hero-orb hero-orb-2" />
         <div className="hero-orb hero-orb-3" />
@@ -261,30 +247,15 @@ export default function App() {
             Now Available on Android
           </motion.div>
 
-<<<<<<< HEAD
           <motion.h1 variants={fadeUp}>
             Connect.<br />
             <span className="gradient-teal">Serve.</span>{' '}
-=======
-          <h1>
-            Connect.
-            <br />
-            <span className="gradient-teal">Serve.</span>{" "}
->>>>>>> 8fb87aa (Remaining changes)
             <span className="gradient-amber">Thrive.</span>
           </motion.h1>
 
-<<<<<<< HEAD
           <motion.p variants={fadeUp} className="hero-subtitle">
             The premier platform bridging the gap between exceptional service providers and clients seeking excellence. Secure, fast, and remarkably easy to use.
           </motion.p>
-=======
-          <p className="hero-subtitle">
-            The premier platform bridging the gap between exceptional service
-            providers and clients seeking excellence. Secure, fast, and
-            remarkably easy to use.
-          </p>
->>>>>>> 8fb87aa (Remaining changes)
 
           {/* Download Action Cards */}
           <motion.div variants={fadeUp} className="download-section" id="download">
@@ -300,23 +271,7 @@ export default function App() {
                   Download Client APK
                 </button>
               </div>
-<<<<<<< HEAD
             </Tilt>
-=======
-              <h3>For Clients</h3>
-              <p>
-                Find trusted local experts, book services instantly, and manage
-                everything from one beautifully designed app.
-              </p>
-              <button
-                className="download-btn client-btn"
-                onClick={() => handleDownload("client")}
-              >
-                <DownloadIcon />
-                Download Client APK
-              </button>
-            </div>
->>>>>>> 8fb87aa (Remaining changes)
 
             <Tilt tiltMaxAngleX={10} tiltMaxAngleY={10} perspective={1000} scale={1.03} transitionSpeed={2000} glareEnable={true} glareMaxOpacity={0.2} glareColor="#00B4DB" glarePosition="all" className="tilt-wrapper">
               <div className="download-card provider">
@@ -330,27 +285,9 @@ export default function App() {
                   Download Provider APK
                 </button>
               </div>
-<<<<<<< HEAD
             </Tilt>
           </motion.div>
         </motion.div>
-=======
-              <h3>For Providers</h3>
-              <p>
-                Grow your business, manage your bookings, and get paid securely.
-                Your professional toolkit in your pocket.
-              </p>
-              <button
-                className="download-btn provider-btn"
-                onClick={() => handleDownload("provider")}
-              >
-                <DownloadIcon />
-                Download Provider APK
-              </button>
-            </div>
-          </div>
-        </div>
->>>>>>> 8fb87aa (Remaining changes)
       </section>
 
       {/* Stats Bar */}
@@ -395,7 +332,6 @@ export default function App() {
           </p>
         </motion.div>
 
-<<<<<<< HEAD
         <motion.div 
           className="features-grid"
           initial="hidden"
@@ -443,54 +379,6 @@ export default function App() {
             </Tilt>
           </motion.div>
         </motion.div>
-=======
-        <div className="features-grid">
-          <div className="feature-box">
-            <div className="feature-icon amber">
-              <ShieldIcon />
-            </div>
-            <h4>Secure & Verified</h4>
-            <p>
-              All our providers undergo a strict verification process. Enjoy
-              peace of mind knowing your services are handled by trusted
-              professionals.
-            </p>
-          </div>
-
-          <div className="feature-box">
-            <div className="feature-icon teal">
-              <BoltIcon />
-            </div>
-            <h4>Lightning Fast</h4>
-            <p>
-              Book a service in seconds. Our real-time infrastructure ensures
-              immediate connections between clients and providers.
-            </p>
-          </div>
-
-          <div className="feature-box">
-            <div className="feature-icon purple">
-              <DiamondIcon />
-            </div>
-            <h4>Premium Experience</h4>
-            <p>
-              From beautiful dark mode interfaces to seamless animations, the
-              app feels incredibly smooth and responsive.
-            </p>
-          </div>
-
-          <div className="feature-box">
-            <div className="feature-icon green">
-              <TrendingUpIcon />
-            </div>
-            <h4>Grow Your Business</h4>
-            <p>
-              Build your reputation, gather 5-star reviews, and manage your
-              income with our built-in analytics dashboard.
-            </p>
-          </div>
-        </div>
->>>>>>> 8fb87aa (Remaining changes)
       </section>
 
       {/* How It Works */}
@@ -504,15 +392,10 @@ export default function App() {
         >
           <span className="section-tag">Getting Started</span>
           <h2 className="section-title">How It Works</h2>
-<<<<<<< HEAD
           <p className="section-subtitle">
             Get started in three simple steps.
           </p>
         </motion.div>
-=======
-          <p className="section-subtitle">Get started in three simple steps.</p>
-        </div>
->>>>>>> 8fb87aa (Remaining changes)
 
         <motion.div 
           className="steps-grid"
@@ -524,7 +407,6 @@ export default function App() {
           <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">01</div>
             <h4>Download the App</h4>
-<<<<<<< HEAD
             <p>Choose the Client or Provider app and install it on your Android device.</p>
           </motion.div>
           <motion.div variants={fadeUp} className="step-card">
@@ -538,30 +420,6 @@ export default function App() {
             <p>Browse services, book providers, or list your skills and start getting bookings today.</p>
           </motion.div>
         </motion.div>
-=======
-            <p>
-              Choose the Client or Provider app and install it on your Android
-              device.
-            </p>
-          </div>
-          <div className="step-card">
-            <div className="step-number">02</div>
-            <h4>Create Your Account</h4>
-            <p>
-              Sign up in seconds with your name, email, and phone number. It's
-              completely free.
-            </p>
-          </div>
-          <div className="step-card">
-            <div className="step-number">03</div>
-            <h4>Start Connecting</h4>
-            <p>
-              Browse services, book providers, or list your skills and start
-              getting bookings today.
-            </p>
-          </div>
-        </div>
->>>>>>> 8fb87aa (Remaining changes)
       </section>
 
       {/* CTA Banner */}
@@ -603,15 +461,9 @@ export default function App() {
             &copy; {new Date().getFullYear()} QuickSphere. All rights reserved.
           </p>
           <div className="footer-links">
-            <a href="#about" className="footer-link">
-              About
-            </a>
-            <a href="#features" className="footer-link">
-              Features
-            </a>
-            <a href="#download" className="footer-link">
-              Download
-            </a>
+            <a href="#about" className="footer-link">About</a>
+            <a href="#features" className="footer-link">Features</a>
+            <a href="#download" className="footer-link">Download</a>
           </div>
         </div>
       </footer>
