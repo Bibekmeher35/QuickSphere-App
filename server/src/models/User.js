@@ -7,6 +7,11 @@ const userSchema = new mongoose.Schema(
     email: { type: String, required: true, trim: true, lowercase: true, unique: true, index: true },
     role: { type: String, enum: ['customer', 'provider', 'admin'], default: 'customer' },
     passwordHash: { type: String, required: true },
+    isVerified: { type: Boolean, default: false },
+    emailOTP: { type: String, default: null },
+    otpExpiry: { type: Date, default: null },
+    resetPasswordOTP: { type: String, default: null },
+    resetPasswordOTPExpiry: { type: Date, default: null },
   },
   { timestamps: true }
 );

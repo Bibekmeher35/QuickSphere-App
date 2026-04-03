@@ -18,7 +18,9 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
 } from "react-native";
+import { useNavigation } from "@react-navigation/native";
 import { LinearGradient } from "expo-linear-gradient";
 import { useAuth } from "../context/AuthContext";
 import PremiumLoader from "../components/PremiumLoader";
@@ -100,6 +102,7 @@ function SimpleInput({
 
 // ── Main screen ─────────────────────────────────────────────────────────────
 export default function AuthScreen() {
+  const navigation = useNavigation();
   const auth = useAuth();
   const login = auth.login;
   const register = auth.register;
@@ -236,14 +239,26 @@ export default function AuthScreen() {
           setLoading(false);
           return;
         }
-        await register({
+        const res = await register({
           name: trimmedName,
           email: trimmedEmail,
           phone: form.phone.trim(),
           password: trimmedPassword,
         });
+
+        if (res?.status === 'VERIFICATION_REQUIRED') {
+          setLoading(false);
+          navigation.navigate('OTP', { email: trimmedEmail, mode: 'verify' });
+          return;
+        }
       }
     } catch (e) {
+      if (e?.response?.data?.status === 'VERIFICATION_REQUIRED') {
+        const mail = e.response.data.email || trimmedEmail;
+        setLoading(false);
+        navigation.navigate('OTP', { email: mail, mode: 'verify' });
+        return;
+      }
       setFormError(
         e?.response?.data?.error ||
           e?.message ||
@@ -267,6 +282,24 @@ export default function AuthScreen() {
     () => setShowConfirmPassword((v) => !v),
     [],
   );
+
+  const handleForgot = useCallback(async () => {
+    const trimmedEmail = form.email.trim().toLowerCase();
+    if (!trimmedEmail) {
+      setFormError("Please enter your email to reset password.");
+      return;
+    }
+    setLoading(true);
+    try {
+      await auth.forgotPassword(trimmedEmail);
+      setLoading(false);
+      Alert.alert("OTP Sent", "A password reset code has been sent to your email.");
+      navigation.navigate('OTP', { email: trimmedEmail, mode: 'reset' });
+    } catch (e) {
+      setFormError(e?.response?.data?.error || "Failed to send reset code.");
+      setLoading(false);
+    }
+  }, [form.email, auth, navigation]);
 
   const passwordElement = useMemo(
     () => (
@@ -430,7 +463,11 @@ export default function AuthScreen() {
 
               {/* Forgot password */}
               {isLogin && (
-                <TouchableOpacity style={styles.forgotWrap} activeOpacity={0.6}>
+                <TouchableOpacity 
+                   style={styles.forgotWrap} 
+                   activeOpacity={0.6}
+                   onPress={handleForgot}
+                >
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
               )}

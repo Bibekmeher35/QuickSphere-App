@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
   StatusBar,
+  Linking,
 } from 'react-native';
 import AnimatedPressable from '../components/AnimatedPressable';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -200,6 +201,8 @@ export default function BookingDetailScreen({ route, navigation }) {
   const statusRef = useRef(null);
   const [paying, setPaying] = useState(false);
   const [cancelling, setCancelling] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const [virtualNumber, setVirtualNumber] = useState(null);
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
   const { openCheckout, RazorpayUI } = useRazorpay();
@@ -317,7 +320,30 @@ export default function BookingDetailScreen({ route, navigation }) {
       );
     } catch (e) {
       setPaying(false);
-      Alert.alert('Payment error', e?.response?.data?.error || 'Please try again.');
+    }
+  }
+
+  async function handleCall() {
+    if (!bookingId) return;
+    try {
+      setCalling(true);
+      // Fetch or use cached virtual number
+      let num = virtualNumber;
+      if (!num) {
+        const resp = await api.get(`/api/calls/${bookingId}`);
+        num = resp.data.virtualNumber;
+        setVirtualNumber(num);
+      }
+      
+      if (num) {
+        Linking.openURL(`tel:${num}`);
+      } else {
+        Alert.alert('Not Available', 'Anonymized calling is not available for this booking yet.');
+      }
+    } catch (e) {
+      Alert.alert('Call Failed', 'Could not initiate anonymized call. Provider might not have accepted yet.');
+    } finally {
+      setCalling(false);
     }
   }
 
@@ -393,7 +419,23 @@ export default function BookingDetailScreen({ route, navigation }) {
                     </View>
                   ) : null}
               </View>
+              {(isAccepted || isActive) && (
+                <TouchableOpacity 
+                  onPress={handleCall} 
+                  disabled={calling}
+                  style={s.callIconBtn}
+                >
+                  <Ionicons name="call" size={20} color="#FFFFFF" />
+                </TouchableOpacity>
+              )}
             </View>
+            {(isAccepted || isActive) && (
+              <View style={s.contactRow}>
+                <Ionicons name="phone-portrait-outline" size={16} color="#4B5563" />
+                <Text style={s.contactLabel}>Contact Provider</Text>
+                <Text style={s.contactVal}>{virtualNumber || 'XXXXXXXXXX'}</Text>
+              </View>
+            )}
           </SCard>
         ) : null}
 
@@ -578,6 +620,21 @@ const s = StyleSheet.create({
   provLoc: { fontSize: 13, color: '#4B5563', marginTop: 4, fontWeight: '500' },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
   ratingVal: { fontWeight: '700', color: '#374151', fontSize: 14 },
+  
+  callIconBtn: {
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: PURPLE,
+    justifyContent: 'center', alignItems: 'center',
+    shadowColor: PURPLE, shadowOpacity: 0.3, shadowRadius: 6, elevation: 4,
+  },
+  
+  contactRow: {
+    flexDirection: 'row', alignItems: 'center', gap: 8,
+    marginTop: 14, paddingTop: 14,
+    borderTopWidth: 1, borderTopColor: '#F3F4F6'
+  },
+  contactLabel: { fontSize: 13, color: '#6B7280', fontWeight: '700', flex: 1 },
+  contactVal: { fontSize: 14, fontWeight: '800', color: PURPLE, letterSpacing: 1.5, paddingRight: 4 },
 
   inclRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   inclDot: {

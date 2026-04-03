@@ -11,6 +11,8 @@ import ProviderBookingDetailScreen from '../screens/ProviderBookingDetailScreen'
 import EarningsScreen from '../screens/EarningsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
 import ProviderMapPickerScreen from '../screens/ProviderMapPickerScreen';
+import ProviderOTPScreen from '../screens/ProviderOTPScreen';
+import ProviderResetPasswordScreen from '../screens/ProviderResetPasswordScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -32,7 +34,11 @@ export default function RootNavigator() {
   return (
     <Stack.Navigator screenOptions={{ headerShown: false }}>
       {!token ? (
-        <Stack.Screen name="Auth" component={ProviderAuthScreen} />
+        <>
+          <Stack.Screen name="Auth" component={ProviderAuthScreen} />
+          <Stack.Screen name="OTP" component={ProviderOTPScreen} />
+          <Stack.Screen name="ResetPassword" component={ProviderResetPasswordScreen} />
+        </>
       ) : user?.role !== 'provider' ? (
         <Stack.Screen name="WrongRole" component={WrongRoleScreen} />
       ) : (

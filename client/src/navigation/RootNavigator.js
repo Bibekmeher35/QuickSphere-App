@@ -17,6 +17,8 @@ import ReviewScreen from '../screens/ReviewScreen';
 import WrongRoleScreen from '../screens/WrongRoleScreen';
 import MapSelectionScreen from '../screens/MapSelectionScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import OTPScreen from '../screens/OTPScreen';
+import ResetPasswordScreen from '../screens/ResetPasswordScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -58,7 +60,11 @@ export default function RootNavigator() {
         </>
         )
       ) : (
-        <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: 'fade' }} />
+        <>
+          <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: 'fade' }} />
+          <Stack.Screen name="OTP" component={OTPScreen} />
+          <Stack.Screen name="ResetPassword" component={ResetPasswordScreen} />
+        </>
       )}
     </Stack.Navigator>
   );

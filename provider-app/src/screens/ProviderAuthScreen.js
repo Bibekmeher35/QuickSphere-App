@@ -11,7 +11,9 @@ import {
   TextInput,
   TouchableOpacity,
   View,
+  Alert,
 } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
 import PremiumLoader from '../components/PremiumLoader';
 
@@ -68,7 +70,8 @@ function Field({
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ProviderAuthScreen() {
-  const { login, register } = useAuth();
+  const navigation = useNavigation();
+  const { login, register, forgotPassword } = useAuth();
 
   const [mode,         setMode]         = useState('login');
   const [name,         setName]         = useState('');
@@ -117,6 +120,26 @@ export default function ProviderAuthScreen() {
 
   const isLogin = mode === 'login';
 
+  const handleForgot = useCallback(async () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail) {
+      setErr("Enter your email to reset password.");
+      shake();
+      return;
+    }
+    setLoading(true);
+    try {
+      await forgotPassword(trimmedEmail);
+      setLoading(false);
+      Alert.alert("OTP Sent", "Password reset code sent to your email.");
+      navigation.navigate('OTP', { email: trimmedEmail, mode: 'reset' });
+    } catch (e) {
+      setErr(e?.response?.data?.error || "Failed to send reset code.");
+      shake();
+      setLoading(false);
+    }
+  }, [email, forgotPassword, navigation, shake]);
+
   const onSubmit = useCallback(async () => {
     setErr('');
     setLoading(true);
@@ -137,20 +160,32 @@ export default function ProviderAuthScreen() {
         if (trimPw !== confirm.trim()) {
           setErr('Passwords do not match.'); shake(); setLoading(false); return;
         }
-        await register({
+        const res = await register({
           name: trimName, email: trimEmail, phone: phone.trim(),
           password: trimPw,
           skills: skills.split(',').map(sk => sk.trim()).filter(Boolean),
           locationText: trimLoc,
         });
+
+        if (res?.status === 'VERIFICATION_REQUIRED') {
+          setLoading(false);
+          navigation.navigate('OTP', { email: trimEmail, mode: 'verify' });
+          return;
+        }
       }
     } catch (e) {
+      if (e?.response?.data?.status === 'VERIFICATION_REQUIRED') {
+        const mail = e.response.data.email || trimEmail;
+        setLoading(false);
+        navigation.navigate('OTP', { email: mail, mode: 'verify' });
+        return;
+      }
       setErr(e?.response?.data?.error || 'Something went wrong. Try again.');
       shake();
     } finally {
       setLoading(false);
     }
-  }, [isLogin, email, password, name, locationText, confirm, phone, skills, login, register, shake]);
+  }, [isLogin, email, password, name, locationText, confirm, phone, skills, login, register, shake, navigation]);
 
   const pwElement = useMemo(() => (
     <Pressable onPress={() => setShowPw(v => !v)} hitSlop={8}>
@@ -244,6 +279,12 @@ export default function ProviderAuthScreen() {
                   <View style={s.errDot} />
                   <Text style={s.errText}>{err}</Text>
                 </View>
+              )}
+
+              {isLogin && (
+                <TouchableOpacity style={s.forgotWrap} activeOpacity={0.6} onPress={handleForgot}>
+                  <Text style={s.forgotText}>Forgot password?</Text>
+                </TouchableOpacity>
               )}
 
               {/* CTA */}
@@ -346,6 +387,10 @@ const s = StyleSheet.create({
   },
   errDot:  { width: 6, height: 6, borderRadius: 3, backgroundColor: '#DC2626' },
   errText: { flex: 1, color: '#DC2626', fontSize: 13, fontWeight: '500' },
+  
+  // Forgot Password
+  forgotWrap: { alignSelf: 'flex-end', marginTop: 4, marginBottom: 8 },
+  forgotText: { fontSize: 13, color: TEAL, fontWeight: '800' },
 
   // CTA
   cta: {

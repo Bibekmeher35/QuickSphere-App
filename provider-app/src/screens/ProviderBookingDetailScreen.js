@@ -168,6 +168,8 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [acting, setActing] = useState(false);
+  const [calling, setCalling] = useState(false);
+  const [virtualNumber, setVirtualNumber] = useState(null);
   const [toastMsg, setToastMsg] = useState(null);
   const toastKey = useRef(0);
 
@@ -272,6 +274,28 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
     }
   }, [confirmConfig, loadBooking, showToast]);
 
+  const handleCall = async () => {
+    if (!bookingId) return;
+    try {
+      setCalling(true);
+      let num = virtualNumber;
+      if (!num) {
+        const resp = await api.get(`/api/calls/${bookingId}`);
+        num = resp.data.virtualNumber;
+        setVirtualNumber(num);
+      }
+      if (num) {
+        Linking.openURL(`tel:${num}`);
+      } else {
+        Alert.alert('Not Available', 'Anonymized calling is not available yet.');
+      }
+    } catch (e) {
+      Alert.alert('Call Failed', 'Could not initiate anonymized call.');
+    } finally {
+      setCalling(false);
+    }
+  };
+
   // ── Render states ─────────────────────────────────────────────────────────
   if (loading) {
     return (
@@ -343,6 +367,15 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
               <Text style={styles.customerName}>{booking.userId?.name || 'Customer'}</Text>
               <Text style={styles.customerEmail}>{booking.userId?.email || '—'}</Text>
             </View>
+            {(st === 'Accepted' || st === 'Active') && (
+              <TouchableOpacity
+                onPress={handleCall}
+                disabled={calling}
+                style={styles.callCircleBtn}
+              >
+                <Text style={styles.callCircleIcon}>📞</Text>
+              </TouchableOpacity>
+            )}
           </View>
           <View style={styles.infoDivider} />
           <InfoRow icon="📅" label="Scheduled" value={
@@ -352,8 +385,13 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
             }) : '—'
           } />
           <InfoRow icon="💰" label="Amount" value={`₹${booking.price}`} valueStyle={styles.priceVal} />
-          {booking.userId?.phone && (
-            <InfoRow icon="📱" label="Phone" value={booking.userId.phone} />
+          {(st === 'Accepted' || st === 'Active') && (
+            <InfoRow 
+              icon="📱" 
+              label="Contact Customer" 
+              value={virtualNumber || 'XXXXXXXXXX'} 
+              valueStyle={{ color: '#0d9488', letterSpacing: 2 }}
+            />
           )}
         </SectionCard>
 
@@ -600,6 +638,15 @@ const styles = StyleSheet.create({
   customerInitial: { fontSize: 18, fontWeight: '800', color: '#2563EB' },
   customerName: { fontSize: 16, fontWeight: '800', color: '#0F172A' },
   customerEmail: { fontSize: 13, color: '#64748B', fontWeight: '500', marginTop: 2 },
+  
+  callCircleBtn: {
+    width: 44, height: 44, borderRadius: 22,
+    backgroundColor: '#0d9488',
+    justifyContent: 'center', alignItems: 'center',
+    shadowColor: '#0d9488', shadowOpacity: 0.2, shadowRadius: 8, elevation: 4,
+  },
+  callCircleIcon: { fontSize: 18, color: '#fff' },
+
   infoDivider: { height: 1, backgroundColor: '#F1F5F9', marginVertical: 14 },
 
   infoRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 12 },

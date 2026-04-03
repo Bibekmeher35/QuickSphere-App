@@ -52,12 +52,37 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async ({ name, email, phone = '', password }) => {
+    // In the new flow, register returns VERIFICATION_REQUIRED status
+    // and doesn't return a token yet. The OTPScreen will call verifyOtp.
     const resp = await api.post('/api/auth/register', { name, email, phone, password });
+    return resp.data;
+  }, []);
+
+  const verifyOtp = useCallback(async ({ email, otp }) => {
+    const resp = await api.post('/api/auth/verify-email', { email, otp });
     const nextToken = resp.data.token;
-    await AsyncStorage.setItem(TOKEN_KEY, nextToken);
-    setAuthToken(nextToken);
-    setToken(nextToken);
-    setUser(resp.data.user);
+    if (nextToken) {
+      await AsyncStorage.setItem(TOKEN_KEY, nextToken);
+      setAuthToken(nextToken);
+      setToken(nextToken);
+      setUser(resp.data.user);
+    }
+    return resp.data;
+  }, []);
+
+  const resendOtp = useCallback(async ({ email }) => {
+    const resp = await api.post('/api/auth/resend-otp', { email });
+    return resp.data;
+  }, []);
+
+  const forgotPassword = useCallback(async (email) => {
+    const resp = await api.post('/api/auth/forgot-password', { email });
+    return resp.data;
+  }, []);
+
+  const resetPassword = useCallback(async ({ email, otp, newPassword }) => {
+    const resp = await api.post('/api/auth/reset-password', { email, otp, newPassword });
+    return resp.data;
   }, []);
 
   const logout = useCallback(async () => {
@@ -74,9 +99,13 @@ export function AuthProvider({ children }) {
       loading,
       login,
       register,
+      verifyOtp,
+      resendOtp,
+      forgotPassword,
+      resetPassword,
       logout,
     }),
-    [token, user, loading, login, register, logout]
+    [token, user, loading, login, register, verifyOtp, resendOtp, forgotPassword, resetPassword, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,5 +1,7 @@
 const Booking = require('../models/Booking');
 const Provider = require('../models/Provider');
+const CallMapping = require('../models/CallMapping');
+const { assignNumber } = require('./callController');
 
 async function getProviderForUser(userId) {
   return Provider.findOne({ userId });
@@ -98,6 +100,14 @@ async function acceptBooking(req, res) {
   booking.timeline.push({ status: 'Accepted', at: new Date() });
   await booking.save();
 
+  // Initialize call masking when provider accepts
+  try {
+    await assignNumber(booking._id);
+  } catch (err) {
+    console.error('Call masking assignment failed:', err);
+    // We don't fail the booking acceptance if call masking fails, but we log it.
+  }
+
   const populated = await Booking.findById(booking._id)
     .populate('userId', 'name email phone')
     .populate('serviceId', 'name category basePrice');
@@ -160,6 +170,16 @@ async function completeBooking(req, res) {
   booking.status = 'Completed';
   booking.timeline.push({ status: 'Completed', at: new Date() });
   await booking.save();
+
+  // Expire call masking when booking is completed
+  try {
+    await CallMapping.findOneAndUpdate(
+      { bookingId: booking._id },
+      { active: false, expiresAt: new Date() } // Immediate expiry for security
+    );
+  } catch (err) {
+    console.error('Failed to expire call mapping:', err);
+  }
 
   const populated = await Booking.findById(booking._id)
     .populate('userId', 'name email phone')
