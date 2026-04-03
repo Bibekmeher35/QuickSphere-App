@@ -548,7 +548,7 @@ const styles = StyleSheet.create({
     color: "#9CA3AF",
   },
   tabTextActive: {
-    color: "#F97316",
+    color: "#4A1D96",
     fontWeight: "900",
   },
   tabIndicator: {
@@ -556,7 +556,7 @@ const styles = StyleSheet.create({
     bottom: 0,
     height: 3,
     width: "100%",
-    backgroundColor: "#F97316",
+    backgroundColor: "#4A1D96",
   },
 
   // Error
@@ -585,19 +585,19 @@ const styles = StyleSheet.create({
 
   // Forgot
   forgotWrap: { alignSelf: "flex-end", marginTop: -4 },
-  forgotText: { fontSize: 13, color: "#F97316", fontWeight: "800" },
+  forgotText: { fontSize: 13, color: "#4A1D96", fontWeight: "800" },
 
   // CTA
   ctaWrap: {
     marginTop: 12,
   },
   cta: {
-    backgroundColor: "#F97316",
+    backgroundColor: "#4A1D96",
     paddingVertical: 18,
-    borderRadius: 8,
+    borderRadius: 12,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#F97316",
+    shadowColor: "#4A1D96",
     shadowOpacity: 0.3,
     shadowRadius: 10,
     elevation: 6,
@@ -640,7 +640,7 @@ const styles = StyleSheet.create({
     marginTop: 16,
   },
   switchLabel: { fontSize: 15, color: "#6B7280" },
-  switchLink: { fontSize: 15, color: "#F97316", fontWeight: "800" },
+  switchLink: { fontSize: 15, color: "#4A1D96", fontWeight: "800" },
 
   // Terms
   terms: {

@@ -12,7 +12,9 @@ import {
   View,
   StatusBar,
 } from 'react-native';
+import AnimatedPressable from '../components/AnimatedPressable';
 import { LinearGradient } from 'expo-linear-gradient';
+import { Ionicons } from '@expo/vector-icons';
 import { useRazorpay } from '@codearcade/expo-razorpay';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
@@ -20,25 +22,24 @@ import { useAuth } from '../context/AuthContext';
 const { width } = Dimensions.get('window');
 const IMAGE_HEIGHT = 300;
 
+const PURPLE       = '#4A1D96';
+const PURPLE_DARK  = '#371272';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
+
 // ─── STATUS CONFIG ────────────────────────────────────────────────────────────
 const STATUS_CONFIG = {
-  Pending:   { color: '#F97316', bg: '#FFF7ED', icon: '⏳' },
-  Accepted:  { color: '#F97316', bg: '#FFF7ED', icon: '✓'  },
-  Active:    { color: '#F97316', bg: '#FFF7ED', icon: '🔧' },
-  Completed: { color: '#000000', bg: '#F3F4F6', icon: '✔'  },
-  Paid:      { color: '#000000', bg: '#F3F4F6', icon: '💳' },
-  Rejected:  { color: '#DC2626', bg: '#FEF2F2', icon: '✕'  },
-  Cancelled: { color: '#DC2626', bg: '#FEF2F2', icon: '✕'  },
+  Pending:   { color: ORANGE,    bg: '#FFF5EB', icon: 'time-outline' },
+  Accepted:  { color: ORANGE,    bg: '#FFF5EB', icon: 'checkmark-outline' },
+  Active:    { color: PURPLE,    bg: PURPLE_LIGHT, icon: 'construct-outline' },
+  Completed: { color: '#374151', bg: '#F3F4F6', icon: 'checkmark-done-outline' },
+  Paid:      { color: '#059669', bg: '#ECFDF5', icon: 'card-outline' },
+  Rejected:  { color: '#DC2626', bg: '#FEF2F2', icon: 'close-outline' },
+  Cancelled: { color: '#DC2626', bg: '#FEF2F2', icon: 'close-outline' },
 };
 
 // ─── IMAGE CAROUSEL ───────────────────────────────────────────────────────────
-/**
- * Wire up real images by passing:
- *   images={booking?.serviceId?.images}
- * where each item is: { uri: 'https://...' }
- *
- * Until you have real images, placeholder tiles are shown.
- */
 function ServiceImageCarousel({ images = [] }) {
   const [activeIdx, setActiveIdx] = useState(0);
   const scrollX = useRef(new Animated.Value(0)).current;
@@ -46,13 +47,13 @@ function ServiceImageCarousel({ images = [] }) {
   const tiles = images.length
     ? images
     : [
-        { placeholder: true, label: 'Service Photo 1', color: '#E0E7FF' },
+        { placeholder: true, label: 'Service Photo 1', color: PURPLE_LIGHT },
         { placeholder: true, label: 'Service Photo 2', color: '#FCE7F3' },
         { placeholder: true, label: 'Service Photo 3', color: '#D1FAE5' },
       ];
 
   return (
-    <View style={cs.wrap}>
+    <View style={crs.wrap}>
       <Animated.FlatList
         data={tiles}
         keyExtractor={(_, i) => String(i)}
@@ -68,35 +69,47 @@ function ServiceImageCarousel({ images = [] }) {
         }
         renderItem={({ item }) =>
           item.uri ? (
-            <Image source={{ uri: item.uri }} style={cs.image} resizeMode="cover" />
+            <Image source={{ uri: item.uri }} style={crs.image} resizeMode="cover" />
           ) : (
-            <View style={[cs.placeholder, { backgroundColor: item.color }]}>
-              <View style={cs.camIcon}>
-                <Text style={{ fontSize: 30 }}>📷</Text>
+            <View style={[crs.placeholder, { backgroundColor: item.color }]}>
+              <View style={crs.camIcon}>
+                <Ionicons name="camera-outline" size={30} color={PURPLE_MID} />
               </View>
-              <Text style={cs.label}>{item.label}</Text>
-              <Text style={cs.sub}>Pass images={'{'}booking.serviceId.images{'}'}</Text>
+              <Text style={crs.label}>{item.label}</Text>
+              <Text style={crs.sub}>Pass images={'{'}booking.serviceId.images{'}'}</Text>
             </View>
           )
         }
       />
       {/* Dot indicators */}
-      <View style={cs.dots}>
-        {tiles.map((_, i) => (
-          <View key={i} style={[cs.dot, i === activeIdx && cs.dotActive]} />
-        ))}
+      <View style={crs.dots}>
+        {tiles.map((_, i) => {
+          const w = scrollX.interpolate({
+            inputRange: [(i - 1) * width, i * width, (i + 1) * width],
+            outputRange: [6, 20, 6],
+            extrapolate: 'clamp',
+          });
+          const bg = scrollX.interpolate({
+            inputRange: [(i - 1) * width, i * width, (i + 1) * width],
+            outputRange: ['rgba(255,255,255,0.4)', 'rgba(255,255,255,1)', 'rgba(255,255,255,0.4)'],
+            extrapolate: 'clamp',
+          });
+          return (
+            <Animated.View key={i} style={[crs.dot, { width: w, backgroundColor: bg }]} />
+          );
+        })}
       </View>
       {/* Bottom fade */}
       <LinearGradient
         colors={['transparent', 'rgba(0,0,0,0.4)']}
-        style={cs.fade}
+        style={crs.fade}
         pointerEvents="none"
       />
     </View>
   );
 }
 
-const cs = StyleSheet.create({
+const crs = StyleSheet.create({
   wrap: { width, height: IMAGE_HEIGHT, backgroundColor: '#E5E7EB' },
   image: { width, height: IMAGE_HEIGHT },
   placeholder: {
@@ -114,19 +127,18 @@ const cs = StyleSheet.create({
     position: 'absolute', bottom: 14, width: '100%',
     flexDirection: 'row', justifyContent: 'center', gap: 6,
   },
-  dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.4)' },
-  dotActive: { width: 20, backgroundColor: '#fff' },
+  dot: { width: 6, height: 6, borderRadius: 3 },
   fade: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 100 },
 });
 
 // ─── TIMELINE STEP ────────────────────────────────────────────────────────────
 function TimelineStep({ item, isLast }) {
-  const cfg = STATUS_CONFIG[item.status] || { color: '#6B7280', bg: '#F9FAFB', icon: '•' };
+  const cfg = STATUS_CONFIG[item.status] || { color: '#6B7280', bg: '#F9FAFB', icon: 'ellipse-outline' };
   return (
     <View style={tl.row}>
       <View style={tl.rail}>
         <View style={[tl.dot, { backgroundColor: cfg.color }]}>
-          <Text style={tl.icon}>{cfg.icon}</Text>
+          <Ionicons name={cfg.icon} size={14} color="#FFFFFF" />
         </View>
         {!isLast && <View style={[tl.line, { backgroundColor: cfg.color + '40' }]} />}
       </View>
@@ -142,20 +154,19 @@ const tl = StyleSheet.create({
   row: { flexDirection: 'row', gap: 12, marginBottom: 8 },
   rail: { alignItems: 'center', width: 28 },
   dot: {
-    width: 28, height: 28, borderRadius: 6,
-    justifyContent: 'center', alignItems: 'center', backgroundColor: '#F97316',
+    width: 28, height: 28, borderRadius: 8,
+    justifyContent: 'center', alignItems: 'center', backgroundColor: PURPLE,
   },
-  icon: { fontSize: 13, color: '#fff' },
   line: { width: 2, flex: 1, minHeight: 16, marginVertical: 4, backgroundColor: '#E5E7EB' },
   bubble: {
     flex: 1,
-    backgroundColor: '#FFFFFF', borderRadius: 8,
-    borderWidth: 1.5, borderColor: '#E5E7EB',
-    borderLeftWidth: 4, borderLeftColor: '#000000',
+    backgroundColor: '#FFFFFF', borderRadius: 10,
+    borderWidth: 1, borderColor: '#E8E4EF',
+    borderLeftWidth: 4, borderLeftColor: PURPLE,
     paddingHorizontal: 16, paddingVertical: 12, marginBottom: 12,
   },
-  status: { fontWeight: '800', fontSize: 14, color: '#000000' },
-  time: { color: '#6B7280', fontSize: 12, marginTop: 4, fontWeight: '600' },
+  status: { fontWeight: '800', fontSize: 14, color: PURPLE },
+  time: { color: '#6B7280', fontSize: 12, marginTop: 4, fontWeight: '500' },
 });
 
 // ─── SECTION CARD ─────────────────────────────────────────────────────────────
@@ -169,13 +180,13 @@ function SCard({ title, children }) {
 }
 const sc = StyleSheet.create({
   card: {
-    backgroundColor: '#FFFFFF', borderRadius: 12,
-    padding: 20, marginHorizontal: 20, marginBottom: 20,
-    borderWidth: 1.5, borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF', borderRadius: 14,
+    padding: 20, marginHorizontal: 20, marginBottom: 16,
+    borderWidth: 1, borderColor: '#E8E4EF',
   },
   title: {
-    fontSize: 13, fontWeight: '900', color: '#4B5563',
-    textTransform: 'uppercase', letterSpacing: 1, marginBottom: 16,
+    fontSize: 12, fontWeight: '800', color: '#9CA3AF',
+    textTransform: 'uppercase', letterSpacing: 1, marginBottom: 14,
   },
 });
 
@@ -219,11 +230,8 @@ export default function BookingDetailScreen({ route, navigation }) {
 
   useEffect(() => { statusRef.current = booking?.status || null; }, [booking?.status]);
 
-  // Payment only allowed when provider has completed the work
   const canPay = booking?.status === 'Completed';
-  // Review only allowed after payment
   const canReview = booking?.status === 'Paid';
-  // Work in progress states
   const isAccepted = booking?.status === 'Accepted';
   const isActive = booking?.status === 'Active';
   const isPending = booking?.status === 'Pending';
@@ -232,7 +240,7 @@ export default function BookingDetailScreen({ route, navigation }) {
     return [...(booking?.timeline || [])].sort((a, b) => new Date(a.at) - new Date(b.at));
   }, [booking]);
 
-  const cfg = STATUS_CONFIG[booking?.status] || { color: '#6B7280', bg: '#F9FAFB', icon: '⏳' };
+  const cfg = STATUS_CONFIG[booking?.status] || { color: '#6B7280', bg: '#F9FAFB', icon: 'time-outline' };
 
   function handleCancelRequest() {
     Alert.alert('Cancel Request', 'Are you sure you want to cancel this booking request?', [
@@ -267,8 +275,6 @@ export default function BookingDetailScreen({ route, navigation }) {
       }
       if (Platform.OS === 'web') {
         setPaying(false);
-        // On web, you'd typically load Razorpay's checkout script dynamically
-        // and use window.Razorpay. For now, we alert the user.
         return Alert.alert('Platform Not Supported', 'Paying via Razorpay in this app is currently not supported on the web platform. Please use the mobile app.');
       }
 
@@ -278,7 +284,7 @@ export default function BookingDetailScreen({ route, navigation }) {
           name: 'QuickSphere', description: 'Service booking payment',
           prefill: { name: user?.name || '', email: user?.email || '', contact: user?.phone || '' },
           notes: { bookingId: String(bookingId) },
-          theme: { color: '#2563EB' },
+          theme: { color: PURPLE },
         },
         {
           onSuccess: async (d) => {
@@ -321,7 +327,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 
       {/* Floating back button */}
       <Pressable onPress={() => navigation.goBack()} style={s.back} hitSlop={12}>
-        <Text style={s.backText}>‹</Text>
+        <Ionicons name="chevron-back" size={22} color="#1F2937" />
       </Pressable>
 
       <Animated.ScrollView style={{ opacity: fadeAnim }} showsVerticalScrollIndicator={false}>
@@ -340,7 +346,7 @@ export default function BookingDetailScreen({ route, navigation }) {
               : null}
           </View>
           <View style={[s.badge, { backgroundColor: cfg.bg }]}>
-            <Text style={s.badgeIcon}>{cfg.icon}</Text>
+            <Ionicons name={cfg.icon} size={14} color={cfg.color} />
             <Text style={[s.badgeText, { color: cfg.color }]}>{booking?.status || '…'}</Text>
           </View>
         </View>
@@ -363,7 +369,6 @@ export default function BookingDetailScreen({ route, navigation }) {
         {booking?.providerId ? (
           <SCard title="Service Provider">
             <View style={s.provRow}>
-              {/* Avatar – replace with real image via booking.providerId.avatar */}
               <View style={s.avatarShadow}>
                 {booking.providerId.avatar ? (
                   <Image source={{ uri: booking.providerId.avatar }} style={s.avatar} />
@@ -378,12 +383,12 @@ export default function BookingDetailScreen({ route, navigation }) {
               <View style={{ flex: 1 }}>
                 <Text style={s.provName}>{booking.providerId.name}</Text>
                 {booking.providerId.locationText
-                  ? <Text style={s.provLoc}>📍 {booking.providerId.locationText}</Text>
+                  ? <Text style={s.provLoc}><Ionicons name="location-outline" size={14} color={PURPLE_MID} /> {booking.providerId.locationText}</Text>
                   : null}
                 {booking.providerId.rating
                   ? (
                     <View style={s.ratingRow}>
-                      <Text style={s.star}>★</Text>
+                      <Ionicons name="star" size={14} color="#F59E0B" />
                       <Text style={s.ratingVal}>{booking.providerId.rating}</Text>
                     </View>
                   ) : null}
@@ -409,7 +414,9 @@ export default function BookingDetailScreen({ route, navigation }) {
             { icon: '✓', text: 'Service warranty included' },
           ]).map((item, i) => (
             <View key={i} style={s.inclRow}>
-              <View style={s.inclDot}><Text style={s.inclIcon}>{item.icon || '✓'}</Text></View>
+              <View style={s.inclDot}>
+                <Ionicons name="checkmark" size={14} color={PURPLE} />
+              </View>
               <Text style={s.inclText}>{item.text}</Text>
             </View>
           ))}
@@ -419,81 +426,95 @@ export default function BookingDetailScreen({ route, navigation }) {
         <View style={s.ctaWrap}>
           {isPending && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#000000', borderWidth: 1.5, marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>⏳ Awaiting Provider</Text>
+              <View style={[s.statusNotice, { backgroundColor: PURPLE_LIGHT, borderColor: PURPLE, borderWidth: 1, marginBottom: 14 }]}>
+                <Text style={[s.statusNoticeTitle, { color: PURPLE }]}>
+                  <Ionicons name="time-outline" size={16} /> Awaiting Provider
+                </Text>
                 <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider needs to accept your booking.</Text>
               </View>
-              <TouchableOpacity
+              <AnimatedPressable
                 onPress={handleCancelRequest}
                 disabled={cancelling}
-                activeOpacity={0.8}
-                style={[s.reviewBtn, { borderColor: '#E5E7EB', backgroundColor: '#FFFFFF' }]}
+                haptic="error"
+                scaleTo={0.96}
+                style={[s.reviewBtn, { borderColor: '#FECACA', backgroundColor: '#FFFFFF' }]}
               >
-                <Text style={{ fontSize: 18 }}>🗑️</Text>
-                <Text style={{ fontWeight: '800', color: '#DC2626', fontSize: 16 }}>
+                <Ionicons name="trash-outline" size={18} color="#DC2626" />
+                <Text style={{ fontWeight: '700', color: '#DC2626', fontSize: 15 }}>
                   {cancelling ? 'Cancelling...' : 'Cancel Request'}
                 </Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           )}
 
           {isAccepted && (
-            <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>✅ Booking Accepted</Text>
+            <View style={[s.statusNotice, { backgroundColor: '#FFF5EB', borderColor: ORANGE }]}>
+              <Text style={[s.statusNoticeTitle, { color: ORANGE }]}>
+                <Ionicons name="checkmark-circle" size={16} /> Booking Accepted
+              </Text>
               <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider has accepted the job and will arrive at the scheduled time.</Text>
             </View>
           )}
 
           {isActive && (
-            <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB' }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>🔧 Work in Progress</Text>
+            <View style={[s.statusNotice, { backgroundColor: PURPLE_LIGHT, borderColor: PURPLE }]}>
+              <Text style={[s.statusNoticeTitle, { color: PURPLE }]}>
+                <Ionicons name="construct" size={16} /> Work in Progress
+              </Text>
               <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider is currently delivering the service. Payment will be unlocked after they complete the work.</Text>
             </View>
           )}
 
           {canPay && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#000000', borderWidth: 1.5, marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>🏁 Work Completed</Text>
+              <View style={[s.statusNotice, { backgroundColor: '#ECFDF5', borderColor: '#059669', borderWidth: 1, marginBottom: 14 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#059669' }]}>
+                  <Ionicons name="checkmark-done" size={16} /> Work Completed
+                </Text>
                 <Text style={[s.statusNoticeText, { color: '#374151' }]}>The provider has finished the work. Please complete the payment.</Text>
               </View>
-              <TouchableOpacity
+              <AnimatedPressable
                 onPress={handlePay}
                 disabled={paying}
-                activeOpacity={0.85}
+                haptic="success"
+                scaleTo={0.96}
                 style={s.payOuter}
               >
                 <View style={s.payBtn}>
-                  <Text style={{ fontSize: 18 }}>💳</Text>
+                  <Ionicons name="card" size={20} color="#FFFFFF" />
                   <Text style={s.payBtnText}>
                     {paying ? 'Processing…' : `Pay ₹${booking?.price ?? ''}`}
                   </Text>
                 </View>
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           )}
 
           {booking?.status === 'Rejected' && (
-            <View style={[s.statusNotice, { backgroundColor: '#FFFFFF', borderColor: '#DC2626', borderWidth: 1.5 }]}>
-              <Text style={[s.statusNoticeTitle, { color: '#DC2626' }]}>❌ Booking Declined</Text>
+            <View style={[s.statusNotice, { backgroundColor: '#FEF2F2', borderColor: '#DC2626', borderWidth: 1 }]}>
+              <Text style={[s.statusNoticeTitle, { color: '#DC2626' }]}>
+                <Ionicons name="close-circle" size={16} /> Booking Declined
+              </Text>
               <Text style={[s.statusNoticeText, { color: '#7F1D1D' }]}>The provider could not accept your booking.</Text>
             </View>
           )}
 
           {canReview && (
             <View style={s.ctaColumn}>
-              <View style={[s.statusNotice, { backgroundColor: '#F9FAFB', borderColor: '#E5E7EB', marginBottom: 16 }]}>
-                <Text style={[s.statusNoticeTitle, { color: '#000000' }]}>💳 Payment Received</Text>
+              <View style={[s.statusNotice, { backgroundColor: '#ECFDF5', borderColor: '#059669', marginBottom: 14 }]}>
+                <Text style={[s.statusNoticeTitle, { color: '#059669' }]}>
+                  <Ionicons name="card" size={16} /> Payment Received
+                </Text>
                 <Text style={[s.statusNoticeText, { color: '#374151' }]}>Thank you! Your payment is complete. You may now leave a review.</Text>
               </View>
-              <TouchableOpacity
+              <AnimatedPressable
                 onPress={() => navigation.navigate('Review', { bookingId: bookingId })}
-                activeOpacity={0.8}
-                style={[s.reviewBtn, { backgroundColor: '#F97316', borderColor: '#F97316' }]}
+                scaleTo={0.96}
+                style={[s.reviewBtn, { backgroundColor: ORANGE, borderColor: ORANGE }]}
               >
-                <Text style={{ fontSize: 18 }}>⭐</Text>
+                <Ionicons name="star" size={18} color="#FFFFFF" />
                 <Text style={[s.reviewBtnText, { color: '#FFFFFF' }]}>Rate this service</Text>
-              </TouchableOpacity>
+              </AnimatedPressable>
             </View>
           )}
         </View>
@@ -511,7 +532,7 @@ export default function BookingDetailScreen({ route, navigation }) {
 }
 
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#FFFFFF' },
+  root: { flex: 1, backgroundColor: '#F8F6FB' },
 
   back: {
     position: 'absolute',
@@ -521,85 +542,75 @@ const s = StyleSheet.create({
     width: 44, height: 44, borderRadius: 22,
     backgroundColor: '#FFFFFF',
     justifyContent: 'center', alignItems: 'center',
-    shadowColor: '#000', shadowOpacity: 0.15, shadowRadius: 8, elevation: 4,
+    shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 8, elevation: 4,
   },
-  backText: { color: '#000000', fontSize: 26, lineHeight: 30, marginTop: -2 },
 
   heroRow: {
     flexDirection: 'row', alignItems: 'flex-start',
     paddingHorizontal: 24, paddingTop: 20, paddingBottom: 12, gap: 12,
   },
   name: {
-    fontSize: 26, fontWeight: '900', color: '#000000', lineHeight: 32, letterSpacing: -0.5,
+    fontSize: 24, fontWeight: '800', color: '#1F2937', lineHeight: 30, letterSpacing: -0.3,
   },
-  category: { fontSize: 14, color: '#6B7280', marginTop: 4, fontWeight: '700' },
+  category: { fontSize: 14, color: '#6B7280', marginTop: 4, fontWeight: '600' },
   badge: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
-    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 8, marginTop: 4,
-    borderWidth: 1.5, borderColor: '#E5E7EB'
+    paddingHorizontal: 12, paddingVertical: 6, borderRadius: 10, marginTop: 4,
+    borderWidth: 1, borderColor: '#E8E4EF'
   },
-  badgeIcon: { fontSize: 13 },
-  badgeText: { fontSize: 14, fontWeight: '900' },
+  badgeText: { fontSize: 13, fontWeight: '800' },
 
   priceRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  priceMeta: { fontSize: 13, color: '#6B7280', fontWeight: '800', marginBottom: 2 },
+  priceMeta: { fontSize: 12, color: '#6B7280', fontWeight: '700', marginBottom: 2 },
   price: {
-    fontSize: 34, fontWeight: '900', color: '#000000', letterSpacing: -1,
+    fontSize: 32, fontWeight: '800', color: '#1F2937', letterSpacing: -1,
   },
   idWrap: { alignItems: 'flex-end' },
-  idLabel: { fontSize: 12, color: '#6B7280', fontWeight: '800' },
-  idVal: { fontSize: 15, fontWeight: '900', color: '#000000', letterSpacing: 1, marginTop: 2 },
+  idLabel: { fontSize: 11, color: '#6B7280', fontWeight: '700' },
+  idVal: { fontSize: 14, fontWeight: '800', color: PURPLE, letterSpacing: 1, marginTop: 2 },
 
-  provRow: { flexDirection: 'row', alignItems: 'center', gap: 16 },
+  provRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   avatarShadow: {},
-  avatar: { width: 56, height: 56, borderRadius: 8, backgroundColor: '#F3F4F6', justifyContent: 'center', alignItems: 'center' },
-  avatarFallback: { backgroundColor: '#F3F4F6' },
-  avatarLetter: { fontSize: 22, fontWeight: '900', color: '#000000' },
-  provName: { fontSize: 18, fontWeight: '900', color: '#000000' },
-  provLoc: { fontSize: 14, color: '#4B5563', marginTop: 4, fontWeight: '600' },
-  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 6 },
-  star: { color: '#000000', fontSize: 14 },
-  ratingVal: { fontWeight: '800', color: '#000000', fontSize: 14 },
+  avatar: { width: 52, height: 52, borderRadius: 14, backgroundColor: PURPLE_LIGHT, justifyContent: 'center', alignItems: 'center' },
+  avatarFallback: { backgroundColor: PURPLE_LIGHT },
+  avatarLetter: { fontSize: 20, fontWeight: '800', color: PURPLE },
+  provName: { fontSize: 17, fontWeight: '800', color: '#1F2937' },
+  provLoc: { fontSize: 13, color: '#4B5563', marginTop: 4, fontWeight: '500' },
+  ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 5, marginTop: 5 },
+  ratingVal: { fontWeight: '700', color: '#374151', fontSize: 14 },
 
-  inclRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 12 },
+  inclRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   inclDot: {
     width: 24, height: 24, borderRadius: 12,
-    backgroundColor: '#FFF7ED', justifyContent: 'center', alignItems: 'center',
+    backgroundColor: PURPLE_LIGHT, justifyContent: 'center', alignItems: 'center',
   },
-  inclIcon: { fontSize: 12, color: '#F97316', fontWeight: '900' },
-  inclText: { fontSize: 15, color: '#000000', fontWeight: '700', flex: 1 },
+  inclText: { fontSize: 14, color: '#374151', fontWeight: '600', flex: 1 },
 
   ctaWrap: { paddingHorizontal: 20, gap: 12, marginBottom: 12 },
   ctaColumn: { width: '100%' },
-  statusNotice: { padding: 16, borderRadius: 8, borderWidth: 1.5, borderColor: '#E5E7EB' },
-  statusNoticeTitle: { fontWeight: '900', fontSize: 16, marginBottom: 4 },
-  statusNoticeText: { fontWeight: '600', fontSize: 14, lineHeight: 20 },
+  statusNotice: { padding: 16, borderRadius: 12, borderWidth: 1, borderColor: '#E8E4EF' },
+  statusNoticeTitle: { fontWeight: '800', fontSize: 15, marginBottom: 4 },
+  statusNoticeText: { fontWeight: '500', fontSize: 13, lineHeight: 20 },
   payOuter: {
-    borderRadius: 8, overflow: 'hidden',
-    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
+    borderRadius: 12, overflow: 'hidden',
+    shadowColor: ORANGE, shadowOpacity: 0.25, shadowRadius: 8, elevation: 5,
   },
   payBtn: {
-    paddingVertical: 18, flexDirection: 'row',
+    paddingVertical: 16, flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center', gap: 10,
-    backgroundColor: '#F97316',
+    backgroundColor: ORANGE,
   },
-  payBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 16, letterSpacing: 0.5 },
+  payBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 16, letterSpacing: 0.3 },
 
   reviewBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 10,
-    paddingVertical: 18, borderRadius: 8,
-    borderWidth: 1.5, borderColor: '#E5E7EB', backgroundColor: '#FFFFFF',
+    paddingVertical: 16, borderRadius: 12,
+    borderWidth: 1, borderColor: '#E8E4EF', backgroundColor: '#FFFFFF',
   },
-  reviewBtnText: { fontWeight: '900', color: '#000000', fontSize: 16 },
+  reviewBtnText: { fontWeight: '800', color: '#1F2937', fontSize: 15 },
 
   histLink: { paddingVertical: 16, alignItems: 'center' },
-  histLinkText: { fontSize: 14, color: '#6B7280', fontWeight: '600' },
+  histLinkText: { fontSize: 13, color: PURPLE, fontWeight: '600' },
 
   muted: { color: '#9CA3AF', fontSize: 14 },
-  disclaimer: {
-    marginTop: 10,
-    fontSize: 12,
-    color: '#6B7280',
-    lineHeight: 18,
-  },
 });

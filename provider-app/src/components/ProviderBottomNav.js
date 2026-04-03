@@ -2,18 +2,19 @@ import React, { useState } from 'react';
 import { Alert, Modal, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
 import { useAuth } from '../context/AuthContext';
+import { Ionicons } from '@expo/vector-icons';
 
 const TABS = [
-  { name: 'ProviderBookings', label: 'Jobs', icon: '📋' },
-  { name: 'Earnings',         label: 'Earnings', icon: '💰' },
-  { name: 'Profile',          label: 'Profile', icon: '👤' },
-  { name: 'Logout',           label: 'Logout', icon: '🚪' },
+  { name: 'ProviderBookings', label: 'My Work',  icon: 'briefcase' },
+  { name: 'Earnings',         label: 'Earnings', icon: 'bar-chart' },
+  { name: 'Profile',          label: 'Account',  icon: 'person' },
+  { name: 'Logout',           label: 'Logout',   icon: 'log-out' },
 ];
 
 function Tab({ icon, label, active, onPress }) {
   return (
     <Pressable style={s.tab} onPress={onPress} android_ripple={{ color: '#e2e8f0', borderless: true }}>
-      <Text style={[s.icon, active && s.iconActive]}>{icon}</Text>
+      <Ionicons name={icon} size={22} color={active ? '#0f766e' : '#94a3b8'} style={s.icon} />
       <Text style={[s.label, active && s.labelActive]}>{label}</Text>
       {active && <View style={s.indicator} />}
     </Pressable>
@@ -136,9 +137,8 @@ const s = StyleSheet.create({
     flex: 1, alignItems: 'center', paddingVertical: 6,
     borderRadius: 12, position: 'relative',
   },
-  icon: { fontSize: 20, opacity: 0.45 },
-  iconActive: { opacity: 1 },
-  label: { fontSize: 11, fontWeight: '600', color: '#94a3b8', marginTop: 3 },
+  icon: { marginBottom: 2 },
+  label: { fontSize: 11, fontWeight: '600', color: '#94a3b8', marginTop: 0 },
   labelActive: { color: '#0f766e', fontWeight: '800' },
   indicator: {
     position: 'absolute', bottom: 0,

@@ -1,7 +1,14 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-
+import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import AnimatedPressable from '../components/AnimatedPressable';
+import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/api';
+
+const PURPLE       = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
 
 export default function ServiceListScreen({ route, navigation }) {
   const { category } = route.params || {};
@@ -29,16 +36,15 @@ export default function ServiceListScreen({ route, navigation }) {
     };
   }, [category]);
 
-  // Helper to get nice icons per service name
   const getServiceIcon = (name) => {
     const n = String(name).toLowerCase();
-    if (n.includes('ac ') || n.includes('air')) return '❄️';
-    if (n.includes('wash') || n.includes('clean')) return '🧼';
-    if (n.includes('install')) return '🛠️';
-    if (n.includes('repair')) return '🔧';
-    if (n.includes('paint')) return '🖌️';
-    if (n.includes('massage') || n.includes('spa')) return '💆‍♂️';
-    return '✨';
+    if (n.includes('ac ') || n.includes('air')) return 'snow-outline';
+    if (n.includes('wash') || n.includes('clean')) return 'sparkles-outline';
+    if (n.includes('install')) return 'build-outline';
+    if (n.includes('repair')) return 'hammer-outline';
+    if (n.includes('paint')) return 'color-palette-outline';
+    if (n.includes('massage') || n.includes('spa')) return 'flower-outline';
+    return 'star-outline';
   };
 
   return (
@@ -46,7 +52,7 @@ export default function ServiceListScreen({ route, navigation }) {
       {/* Header with back button */}
       <View style={styles.header}>
         <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-          <Text style={styles.backBtnText}>‹</Text>
+          <Ionicons name="chevron-back" size={22} color={PURPLE} />
         </TouchableOpacity>
         <View style={styles.headerText}>
           <Text style={styles.title}>
@@ -60,12 +66,17 @@ export default function ServiceListScreen({ route, navigation }) {
         data={services}
         keyExtractor={(item) => String(item._id)}
         refreshing={loading}
-        onRefresh={() => setLoading(true)}
+        onRefresh={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setLoading(true);
+        }}
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+          <AnimatedPressable
+            style={styles.card}
+            scaleTo={0.96}
+            haptic="medium"
             onPress={() =>
               navigation.navigate('BookService', {
                 serviceId: item._id,
@@ -76,7 +87,7 @@ export default function ServiceListScreen({ route, navigation }) {
           >
             <View style={styles.cardLeft}>
               <View style={styles.iconWrap}>
-                <Text style={styles.icon}>{getServiceIcon(item.name)}</Text>
+                <Ionicons name={getServiceIcon(item.name)} size={22} color={PURPLE_MID} />
               </View>
               <View style={styles.infoWrap}>
                 <Text style={styles.cardTitle}>{item.name}</Text>
@@ -88,11 +99,11 @@ export default function ServiceListScreen({ route, navigation }) {
             <View style={styles.selectBtn}>
               <Text style={styles.selectBtnText}>Add</Text>
             </View>
-          </Pressable>
+          </AnimatedPressable>
         )}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
-            <Text style={styles.emptyIcon}>🔍</Text>
+            <Ionicons name="search-outline" size={48} color="#D1D5DB" />
             <Text style={styles.emptyTitle}>{loading ? 'Loading...' : 'No services found'}</Text>
           </View>
         }
@@ -102,7 +113,7 @@ export default function ServiceListScreen({ route, navigation }) {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF' },
+  container: { flex: 1, backgroundColor: '#F8F6FB' },
 
   // Header
   header: {
@@ -111,43 +122,40 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F0ECF5',
     flexDirection: 'row',
     alignItems: 'center',
     gap: 12,
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
     flexShrink: 0,
   },
-  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
   headerText: { flex: 1 },
-  title: { fontSize: 20, fontWeight: '900', color: '#000000', letterSpacing: -0.3 },
-  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '500', marginTop: 3 },
+  title: { fontSize: 18, fontWeight: '800', color: '#1F2937', letterSpacing: -0.2 },
+  subtitle: { fontSize: 13, color: '#6B7280', fontWeight: '500', marginTop: 3 },
 
   // List Items
-  listContent: { padding: 24, paddingBottom: 40, gap: 16 },
+  listContent: { padding: 20, paddingBottom: 40, gap: 12 },
   card: { 
     flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between',
-    padding: 20, 
-    borderRadius: 12, 
+    padding: 18, 
+    borderRadius: 14, 
     backgroundColor: '#FFFFFF', 
-    borderWidth: 1.5, borderColor: '#E5E7EB',
+    borderWidth: 1, borderColor: '#E8E4EF',
   },
-  cardPressed: { backgroundColor: '#F9FAFB', transform: [{ scale: 0.98 }] },
   
-  cardLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 16 },
+  cardLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, gap: 14 },
   iconWrap: { 
-    width: 48, height: 48, borderRadius: 12, 
-    backgroundColor: '#F3F4F6', 
+    width: 46, height: 46, borderRadius: 12, 
+    backgroundColor: PURPLE_LIGHT, 
     alignItems: 'center', justifyContent: 'center',
   },
-  icon: { fontSize: 24 },
   
   infoWrap: { flex: 1 },
-  cardTitle: { fontSize: 18, fontWeight: '800', color: '#000000', marginBottom: 6, paddingRight: 10 },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: '#1F2937', marginBottom: 6, paddingRight: 10 },
   
   pricePill: {
     alignSelf: 'flex-start',
@@ -155,18 +163,16 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10, paddingVertical: 4, 
     borderRadius: 6,
   },
-  priceText: { fontSize: 13, color: '#000000', fontWeight: '700' },
+  priceText: { fontSize: 13, color: '#374151', fontWeight: '700' },
 
   selectBtn: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: PURPLE_LIGHT,
     paddingHorizontal: 16, paddingVertical: 10,
-    borderRadius: 8,
+    borderRadius: 10,
   },
-  selectBtnText: { color: '#F97316', fontWeight: '900', fontSize: 14 },
+  selectBtnText: { color: PURPLE, fontWeight: '800', fontSize: 14 },
 
   // Empty State
   emptyWrap: { alignItems: 'center', marginTop: 80, gap: 12 },
-  emptyIcon: { fontSize: 48, opacity: 0.5 },
   emptyTitle: { fontSize: 16, color: '#9CA3AF', fontWeight: '700' },
 });
-

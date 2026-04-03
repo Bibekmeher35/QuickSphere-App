@@ -1,7 +1,15 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, FlatList, StyleSheet, Text, TouchableOpacity, View, Image } from 'react-native';
+import AnimatedPressable from '../components/AnimatedPressable';
+import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { api } from '../api/api';
+import { getCategoryImage } from '../utils/categoryImages';
+
+const PURPLE       = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
 
 export default function CategoryScreen({ navigation }) {
   const [categories, setCategories] = useState([]);
@@ -24,21 +32,7 @@ export default function CategoryScreen({ navigation }) {
     return () => { mounted = false; };
   }, []);
 
-  const getCategoryIcon = (name) => {
-    const n = String(name).toLowerCase();
-    if (n.includes('clean')) return 'sparkles';
-    if (n.includes('repair') || n.includes('fix')) return 'hammer';
-    if (n.includes('electric')) return 'flash';
-    if (n.includes('plumb')) return 'water';
-    if (n.includes('paint')) return 'color-palette';
-    if (n.includes('beauty') || n.includes('salon') || n.includes('hair')) return 'cut';
-    if (n.includes('move') || n.includes('pack')) return 'cube';
-    if (n.includes('ac') || n.includes('hvac') || n.includes('air')) return 'snow';
-    if (n.includes('pest')) return 'bug';
-    if (n.includes('garden') || n.includes('lawn')) return 'leaf';
-    if (n.includes('security') || n.includes('cctv')) return 'lock-closed';
-    return 'star';
-  };
+
 
   const canGoBack = navigation.canGoBack();
 
@@ -49,7 +43,7 @@ export default function CategoryScreen({ navigation }) {
         <View style={styles.headerRow}>
           {canGoBack && (
             <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-              <Text style={styles.backBtnText}>‹</Text>
+              <Ionicons name="chevron-back" size={22} color={PURPLE} />
             </TouchableOpacity>
           )}
           <View style={styles.headerTextWrap}>
@@ -63,22 +57,27 @@ export default function CategoryScreen({ navigation }) {
         data={categories}
         keyExtractor={(item) => String(item)}
         refreshing={loading}
-        onRefresh={() => setLoading(true)}
+        onRefresh={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setLoading(true);
+        }}
         numColumns={2}
         contentContainerStyle={styles.listContent}
         columnWrapperStyle={styles.columnWrapper}
         showsVerticalScrollIndicator={false}
         renderItem={({ item }) => (
-          <Pressable
-            style={({ pressed }) => [styles.card, pressed && styles.cardPressed]}
+          <AnimatedPressable
+            style={styles.card}
+            scaleTo={0.92}
+            haptic="medium"
             onPress={() => navigation.navigate('ServiceList', { category: item })}
           >
             <View style={styles.iconWrap}>
-              <Ionicons name={getCategoryIcon(item)} size={28} color={AMBER} />
+              <Image source={getCategoryImage(item)} style={styles.catImage} resizeMode="cover" />
             </View>
             <Text style={styles.cardTitle}>{String(item)}</Text>
             <Text style={styles.cardArrow}>→</Text>
-          </Pressable>
+          </AnimatedPressable>
         )}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
@@ -91,10 +90,8 @@ export default function CategoryScreen({ navigation }) {
   );
 }
 
-const AMBER = '#F97316';
-
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F9FAFB' },
+  container: { flex: 1, backgroundColor: '#F8F6FB' },
 
   header: {
     backgroundColor: '#FFFFFF',
@@ -102,18 +99,17 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingBottom: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F0ECF5',
   },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
   },
-  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
   headerTextWrap: { flex: 1 },
-  title: { fontSize: 26, fontWeight: '900', color: '#000000', letterSpacing: -0.5 },
-  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '600', marginTop: 2 },
+  title: { fontSize: 24, fontWeight: '800', color: '#1F2937', letterSpacing: -0.3 },
+  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '500', marginTop: 2 },
 
   listContent: { padding: 16, paddingBottom: 40, gap: 14 },
   columnWrapper: { gap: 14 },
@@ -125,29 +121,31 @@ const styles = StyleSheet.create({
     padding: 16,
     borderRadius: 16,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     shadowColor: '#000',
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.03,
     shadowRadius: 8,
     elevation: 2,
     gap: 8,
   },
-  cardPressed: { backgroundColor: '#FFF7ED', transform: [{ scale: 0.96 }] },
   iconWrap: {
     width: 60, height: 60, borderRadius: 30,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
-    shadowColor: AMBER, shadowOpacity: 0.12, shadowRadius: 8, elevation: 3,
+    shadowColor: PURPLE, shadowOpacity: 0.08, shadowRadius: 8, elevation: 3,
+    overflow: 'hidden',
   },
-  icon: { fontSize: 30 },
+  catImage: {
+    width: 60, height: 60,
+    borderRadius: 30,
+  },
   cardTitle: {
-    fontSize: 15, fontWeight: '900', color: '#000000',
+    fontSize: 15, fontWeight: '800', color: '#1F2937',
     textTransform: 'capitalize', textAlign: 'center', lineHeight: 19,
   },
-  cardArrow: { fontSize: 14, color: AMBER, fontWeight: '900' },
+  cardArrow: { fontSize: 14, color: ORANGE, fontWeight: '800' },
 
   emptyWrap: { alignItems: 'center', marginTop: 80, gap: 12 },
-  emptyIcon: { fontSize: 48, opacity: 0.5 },
   emptyTitle: { fontSize: 16, color: '#9CA3AF', fontWeight: '700' },
 });

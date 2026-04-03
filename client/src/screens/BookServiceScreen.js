@@ -10,12 +10,18 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+
+const PURPLE       = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
 
 // ─── Category icon map ────────────────────────────────────────────────────────
 const CATEGORY_ICONS = {
-  plumbing: '🔧', electrical: '⚡', cleaning: '🧹', carpentry: '🪚',
-  painting: '🎨', appliance: '🛠️', shifting: '📦', pest: '🐜',
-  beauty: '💇', tutoring: '📚', default: '🔨',
+  plumbing: 'water', electrical: 'flash', cleaning: 'sparkles', carpentry: 'build',
+  painting: 'color-palette', appliance: 'construct', shifting: 'cube', pest: 'bug',
+  beauty: 'cut', tutoring: 'book', default: 'hammer',
 };
 
 const getCategoryIcon = (cat = '') =>
@@ -23,9 +29,9 @@ const getCategoryIcon = (cat = '') =>
 
 // ─── Trust badges ─────────────────────────────────────────────────────────────
 const BADGES = [
-  { icon: '✅', label: 'Verified Pros' },
-  { icon: '🛡️', label: 'Insured Work' },
-  { icon: '💬', label: 'Live Support' },
+  { icon: 'checkmark-circle', label: 'Verified Pros' },
+  { icon: 'shield-checkmark', label: 'Insured Work' },
+  { icon: 'chatbubbles', label: 'Live Support' },
 ];
 
 // ─── Slot helpers ─────────────────────────────────────────────────────────────
@@ -76,8 +82,6 @@ function SectionCard({ children, style }) {
 
 // ─── Main screen ──────────────────────────────────────────────────────────────
 export default function BookServiceScreen({ route, navigation }) {
-  // Read service params directly from route.params every time.
-  // These are guaranteed to be present because MapSelectionScreen passes them back.
   const serviceId = route.params?.serviceId || null;
   const category = route.params?.category || '';
   const serviceName = route.params?.serviceName || '';
@@ -93,7 +97,6 @@ export default function BookServiceScreen({ route, navigation }) {
   const [note, setNote] = useState('');
   const [noteFocused, setNoteFocused] = useState(false);
 
-  // Sync location when map returns new values (handles re-renders)
   useEffect(() => {
     if (route.params?.selectedAddress) {
       setLocationText(route.params.selectedAddress);
@@ -109,7 +112,6 @@ export default function BookServiceScreen({ route, navigation }) {
   const catIcon = getCategoryIcon(category);
   const catLabel = category ? String(category).toUpperCase() : 'SERVICE';
 
-  // Group slots by day
   const slotsByDay = useMemo(() => {
     const map = {};
     slots.forEach((d) => {
@@ -139,7 +141,7 @@ export default function BookServiceScreen({ route, navigation }) {
       <View style={styles.hero}>
         <View style={styles.heroRow}>
           <View style={styles.heroIconWrap}>
-            <Text style={styles.heroIcon}>{catIcon}</Text>
+            <Ionicons name={catIcon} size={22} color="#FFFFFF" />
           </View>
           <View style={{ flex: 1, marginLeft: 12 }}>
             <Text style={styles.heroCategory}>{catLabel}</Text>
@@ -153,7 +155,7 @@ export default function BookServiceScreen({ route, navigation }) {
         <View style={styles.badgesRow}>
           {BADGES.map((b) => (
             <View key={b.label} style={styles.badge}>
-              <Text style={styles.badgeIcon}>{b.icon}</Text>
+              <Ionicons name={b.icon} size={14} color="rgba(255,255,255,0.8)" />
               <Text style={styles.badgeLabel}>{b.label}</Text>
             </View>
           ))}
@@ -169,11 +171,11 @@ export default function BookServiceScreen({ route, navigation }) {
         <FadeIn delay={80}>
           <SectionCard>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionIcon}>📍</Text>
+              <Ionicons name="location" size={18} color={ORANGE} />
               <Text style={styles.sectionTitle}>Your Location</Text>
             </View>
             <View style={[styles.inputWrap, locationFocused && styles.inputWrapFocused]}>
-              <Text style={styles.inputPinIcon}>🏠</Text>
+              <Ionicons name="home-outline" size={16} color={PURPLE_MID} style={{ marginRight: 8 }} />
               <TextInput
                 style={styles.input}
                 value={locationText}
@@ -186,7 +188,7 @@ export default function BookServiceScreen({ route, navigation }) {
               />
               {locationText.length > 0 && (
                 <TouchableOpacity onPress={() => setLocationText('')}>
-                  <Text style={styles.clearIcon}>✕</Text>
+                  <Ionicons name="close-circle" size={16} color="#9CA3AF" />
                 </TouchableOpacity>
               )}
             </View>
@@ -201,13 +203,16 @@ export default function BookServiceScreen({ route, navigation }) {
               })}
               activeOpacity={0.7}
             >
-              <Text style={styles.openMapIcon}>🗺️</Text>
+              <Ionicons name="map-outline" size={18} color={PURPLE} style={{ marginRight: 6 }} />
               <Text style={styles.openMapText}>Choose location on Map</Text>
             </TouchableOpacity>
 
-            <Text style={styles.locationHint}>
-              🔵 Providers near this location will be shown
-            </Text>
+            <View style={styles.locationHintWrap}>
+              <Ionicons name="information-circle-outline" size={14} color="#6B7280" style={{ marginRight: 6 }} />
+              <Text style={styles.locationHint}>
+                Providers near this location will be shown
+              </Text>
+            </View>
           </SectionCard>
         </FadeIn>
 
@@ -215,7 +220,7 @@ export default function BookServiceScreen({ route, navigation }) {
         <FadeIn delay={160}>
           <SectionCard>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionIcon}>🕐</Text>
+              <Ionicons name="time-outline" size={18} color={ORANGE} />
               <Text style={styles.sectionTitle}>Preferred Time</Text>
             </View>
 
@@ -239,7 +244,7 @@ export default function BookServiceScreen({ route, navigation }) {
                         <Text style={[styles.slotTime, active && styles.slotTimeActive]}>
                           {fmtTime(d)}
                         </Text>
-                        {active && <Text style={styles.slotTick}>✓</Text>}
+                        {active && <Ionicons name="checkmark" size={14} color="#FFFFFF" />}
                       </Pressable>
                     );
                   })}
@@ -249,8 +254,9 @@ export default function BookServiceScreen({ route, navigation }) {
 
             {selectedSlot && (
               <View style={styles.selectedSummary}>
+                <Ionicons name="calendar-outline" size={16} color={PURPLE} style={{ marginRight: 8 }} />
                 <Text style={styles.selectedSummaryText}>
-                  📅 Slot: {fmtDay(new Date(selectedSlot))}, {fmtTime(new Date(selectedSlot))}
+                  {fmtDay(new Date(selectedSlot))}, {fmtTime(new Date(selectedSlot))}
                 </Text>
               </View>
             )}
@@ -261,9 +267,11 @@ export default function BookServiceScreen({ route, navigation }) {
         <FadeIn delay={240}>
           <SectionCard>
             <View style={styles.sectionHeader}>
-              <Text style={styles.sectionIcon}>📝</Text>
+              <Ionicons name="create-outline" size={18} color={ORANGE} />
               <Text style={styles.sectionTitle}>Special Instructions</Text>
-              <Text style={styles.optionalTag}>optional</Text>
+              <View style={styles.optionalTagWrap}>
+                <Text style={styles.optionalTag}>optional</Text>
+              </View>
             </View>
             <View style={[styles.inputWrap, styles.noteWrap, noteFocused && styles.inputWrapFocused]}>
               <TextInput
@@ -321,42 +329,36 @@ export default function BookServiceScreen({ route, navigation }) {
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const BRAND = '#000000';
-const BRAND_LIGHT = '#F3F4F6';
-const BRAND_DARK = '#000000';
-
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F3F4F6' },
+  root: { flex: 1, backgroundColor: '#F3F0F7' },
 
   // Hero
   hero: {
-    backgroundColor: '#000000',
+    backgroundColor: PURPLE,
     paddingTop: 16,
     paddingHorizontal: 20,
-    paddingBottom: 16,
+    paddingBottom: 18,
   },
   heroRow: { flexDirection: 'row', alignItems: 'center', marginBottom: 12 },
   heroIconWrap: {
-    width: 44, height: 44, borderRadius: 10,
-    backgroundColor: '#1F2937', alignItems: 'center', justifyContent: 'center',
+    width: 44, height: 44, borderRadius: 12,
+    backgroundColor: 'rgba(255,255,255,0.15)', alignItems: 'center', justifyContent: 'center',
   },
-  heroIcon: { fontSize: 24 },
-  heroCategory: { fontSize: 12, color: '#D1D5DB', fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
-  heroTitle: { fontSize: 20, fontWeight: '900', color: '#FFFFFF', lineHeight: 24 },
+  heroCategory: { fontSize: 11, color: 'rgba(255,255,255,0.6)', fontWeight: '700', letterSpacing: 1, marginBottom: 2 },
+  heroTitle: { fontSize: 19, fontWeight: '800', color: '#FFFFFF', lineHeight: 24 },
 
   badgesRow: { flexDirection: 'row', gap: 8 },
   badge: {
-    flexDirection: 'row', alignItems: 'center', gap: 4,
-    backgroundColor: '#1F2937', borderRadius: 6,
-    paddingHorizontal: 10, paddingVertical: 4,
+    flexDirection: 'row', alignItems: 'center', gap: 5,
+    backgroundColor: 'rgba(255,255,255,0.12)', borderRadius: 8,
+    paddingHorizontal: 10, paddingVertical: 5,
   },
-  badgeIcon: { fontSize: 12 },
-  badgeLabel: { fontSize: 12, color: '#E5E7EB', fontWeight: '700' },
+  badgeLabel: { fontSize: 11, color: 'rgba(255,255,255,0.8)', fontWeight: '600' },
 
   // Scroll
   scrollContent: { paddingBottom: 100 },
 
-  // Section card (Edge-to-Edge)
+  // Section card
   card: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 20,
@@ -364,33 +366,36 @@ const styles = StyleSheet.create({
     marginBottom: 6,
   },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 12, gap: 8 },
-  sectionIcon: { fontSize: 18 },
-  sectionTitle: { fontSize: 16, fontWeight: '900', color: '#000000', flex: 1, letterSpacing: -0.2 },
-  optionalTag: {
-    fontSize: 10, color: '#6B7280', fontWeight: '800',
+  sectionTitle: { fontSize: 15, fontWeight: '800', color: '#1F2937', flex: 1, letterSpacing: -0.2 },
+  optionalTagWrap: {
     backgroundColor: '#F3F4F6', borderRadius: 6,
-    paddingHorizontal: 6, paddingVertical: 2, textTransform: 'uppercase'
+    paddingHorizontal: 8, paddingVertical: 3,
+  },
+  optionalTag: {
+    fontSize: 10, color: '#6B7280', fontWeight: '700', textTransform: 'uppercase',
   },
 
-  // Location input (Borderless, subtle gray)
+  // Location input
   inputWrap: {
     flexDirection: 'row', alignItems: 'center',
-    backgroundColor: '#F3F4F6', borderRadius: 10,
+    backgroundColor: '#F8F6FB', borderRadius: 12,
     paddingHorizontal: 14, paddingVertical: 12,
+    borderWidth: 1, borderColor: '#E8E4EF',
   },
-  inputWrapFocused: { backgroundColor: '#E5E7EB' },
-  inputPinIcon: { fontSize: 16, marginRight: 8 },
-  input: { flex: 1, fontSize: 15, color: '#000000', padding: 0, fontWeight: '600' },
-  clearIcon: { fontSize: 14, color: '#9CA3AF', paddingLeft: 8 },
+  inputWrapFocused: { borderColor: PURPLE, backgroundColor: '#FAFAFE' },
+  input: { flex: 1, fontSize: 14, color: '#1F2937', padding: 0, fontWeight: '500' },
   
   openMapBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
-    backgroundColor: '#FFFFFF', borderRadius: 10, paddingVertical: 12,
-    marginTop: 12, borderWidth: 1.5, borderColor: '#E5E7EB'
+    backgroundColor: PURPLE_LIGHT, borderRadius: 12, paddingVertical: 12,
+    marginTop: 12,
   },
-  openMapIcon: { fontSize: 16, marginRight: 6 },
-  openMapText: { fontSize: 14, color: '#000000', fontWeight: '800' },
-  locationHint: { fontSize: 12, color: '#6B7280', marginTop: 12, fontWeight: '600', textAlign: 'center' },
+  openMapText: { fontSize: 14, color: PURPLE, fontWeight: '700' },
+  locationHintWrap: {
+    flexDirection: 'row', alignItems: 'center', marginTop: 12,
+    justifyContent: 'center',
+  },
+  locationHint: { fontSize: 12, color: '#6B7280', fontWeight: '500' },
 
   // Note
   noteWrap: { alignItems: 'flex-start' },
@@ -399,28 +404,28 @@ const styles = StyleSheet.create({
   // Slots
   dayGroup: { marginBottom: 12 },
   dayLabel: {
-    fontSize: 12, fontWeight: '900', color: '#4B5563',
+    fontSize: 11, fontWeight: '800', color: '#6B7280',
     letterSpacing: 1, marginBottom: 8, textTransform: 'uppercase',
   },
   slotRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   slot: {
     flexDirection: 'row', alignItems: 'center', gap: 6,
     paddingVertical: 10, paddingHorizontal: 14,
-    borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    borderRadius: 10,
+    backgroundColor: '#F8F6FB',
+    borderWidth: 1, borderColor: '#E8E4EF',
   },
-  slotActive: { backgroundColor: '#F97316' },
-  slotPressed: { backgroundColor: '#FFF7ED' },
-  slotTime: { fontSize: 14, fontWeight: '800', color: '#000000' },
+  slotActive: { backgroundColor: PURPLE, borderColor: PURPLE },
+  slotPressed: { backgroundColor: PURPLE_LIGHT },
+  slotTime: { fontSize: 13, fontWeight: '700', color: '#374151' },
   slotTimeActive: { color: '#FFFFFF' },
-  slotTick: { fontSize: 11, color: '#FFFFFF', fontWeight: '900' },
 
   selectedSummary: {
-    marginTop: 8, backgroundColor: '#F9FAFB',
+    marginTop: 10, backgroundColor: PURPLE_LIGHT,
     borderRadius: 10, padding: 12,
-    borderWidth: 1.5, borderColor: '#E5E7EB',
+    flexDirection: 'row', alignItems: 'center',
   },
-  selectedSummaryText: { fontSize: 13, color: '#000000', fontWeight: '800' },
+  selectedSummaryText: { fontSize: 13, color: PURPLE, fontWeight: '700' },
 
   // How it works
   howItWorks: {
@@ -429,14 +434,14 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingBottom: 24,
   },
-  howTitle: { fontSize: 16, fontWeight: '900', color: '#000000', marginBottom: 12, letterSpacing: -0.2 },
+  howTitle: { fontSize: 15, fontWeight: '800', color: '#1F2937', marginBottom: 12, letterSpacing: -0.2 },
   howRow: { flexDirection: 'row', alignItems: 'center', gap: 12, marginBottom: 10 },
   howBullet: {
     width: 28, height: 28, borderRadius: 14,
-    backgroundColor: '#FFF7ED', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: PURPLE_LIGHT, alignItems: 'center', justifyContent: 'center',
   },
-  howBulletText: { fontSize: 13, fontWeight: '900', color: '#F97316' },
-  howText: { fontSize: 14, color: '#4B5563', fontWeight: '700', flex: 1, lineHeight: 20 },
+  howBulletText: { fontSize: 13, fontWeight: '800', color: PURPLE },
+  howText: { fontSize: 13, color: '#4B5563', fontWeight: '600', flex: 1, lineHeight: 20 },
 
   // CTA bar
   ctaBar: {
@@ -445,16 +450,16 @@ const styles = StyleSheet.create({
     flexDirection: 'row', alignItems: 'center',
     paddingHorizontal: 20, paddingVertical: 12,
     paddingBottom: 24,
-    borderTopWidth: 1.5, borderTopColor: '#E5E7EB',
+    borderTopWidth: 1, borderTopColor: '#F0ECF5',
     gap: 12,
   },
   ctaInfo: { flex: 1 },
-  ctaLabel: { fontSize: 12, color: '#6B7280', fontWeight: '700' },
-  ctaService: { fontSize: 15, fontWeight: '900', color: '#000000', marginTop: 2 },
+  ctaLabel: { fontSize: 11, color: '#6B7280', fontWeight: '600' },
+  ctaService: { fontSize: 14, fontWeight: '800', color: '#1F2937', marginTop: 2 },
   ctaBtn: {
-    backgroundColor: '#F97316', borderRadius: 10,
+    backgroundColor: ORANGE, borderRadius: 12,
     paddingHorizontal: 20, paddingVertical: 14,
-    shadowColor: "#F97316", shadowOpacity: 0.3, shadowRadius: 8, elevation: 6,
+    shadowColor: ORANGE, shadowOpacity: 0.25, shadowRadius: 8, elevation: 5,
   },
-  ctaBtnText: { fontSize: 15, fontWeight: '900', color: '#fff' },
+  ctaBtnText: { fontSize: 14, fontWeight: '800', color: '#fff' },
 });

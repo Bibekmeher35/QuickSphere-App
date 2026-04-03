@@ -55,7 +55,7 @@ const TrendingUpIcon = () => (
 export default function App() {
   const handleDownload = (type) => {
     if (type === 'client') {
-      window.open('https://expo.dev/accounts/bibek35/projects/quicksphere/builds/429b5930-1c7e-4b5e-8679-514c3fd8eca4', '_blank');
+      window.open('https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9', '_blank');
     } else {
       window.open('/downloads/quicksphere-provider.apk', '_blank');
     }

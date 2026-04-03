@@ -2,7 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import { Animated, StyleSheet, Text, View, StyleSheet as RNStyleSheet } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
-const AMBER = '#F97316';
+const PURPLE = '#4A1D96';
 
 export default function PremiumLoader({ visible, text = "Please wait..." }) {
   // Dot wave animations
@@ -95,16 +95,16 @@ const s = StyleSheet.create({
     width: 80,
     height: 80,
     borderRadius: 40,
-    backgroundColor: '#FED7AA', // Light amber
+    backgroundColor: '#DDD6F0', // Light purple
   },
   iconWrap: {
     width: 70,
     height: 70,
     borderRadius: 35,
-    backgroundColor: AMBER,
+    backgroundColor: PURPLE,
     justifyContent: 'center',
     alignItems: 'center',
-    shadowColor: AMBER,
+    shadowColor: PURPLE,
     shadowOpacity: 0.4,
     shadowRadius: 15,
     shadowOffset: { width: 0, height: 8 },
@@ -127,6 +127,6 @@ const s = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: AMBER,
+    backgroundColor: PURPLE,
   },
 });

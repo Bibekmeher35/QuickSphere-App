@@ -1,10 +1,9 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useAuth } from '../context/AuthContext';
 import { Ionicons } from '@expo/vector-icons';
 
-const AMBER = '#F97316';
+const PURPLE = '#4A1D96';
 
 const NAV_ITEMS = [
   { label: 'Home',     activeIcon: 'home',         inactiveIcon: 'home-outline',         route: 'Home'           },
@@ -18,13 +17,13 @@ function NavBtn({ item, active, onPress }) {
     <Pressable
       style={styles.btn}
       onPress={onPress}
-      android_ripple={{ color: '#FFF7ED', borderless: true }}
+      android_ripple={{ color: '#EDE9F7', borderless: true }}
     >
       <View style={[styles.iconWrap, active && styles.iconWrapActive]}>
         <Ionicons 
           name={active ? item.activeIcon : item.inactiveIcon} 
-          size={24} 
-          color={active ? AMBER : '#9CA3AF'} 
+          size={22} 
+          color={active ? PURPLE : '#9CA3AF'} 
         />
       </View>
       <Text style={[styles.label, active && styles.labelActive]}>{item.label}</Text>
@@ -62,12 +61,12 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
-    borderTopColor: '#F3F4F6',
+    borderTopColor: '#F0ECF5',
     paddingBottom: 24,
     paddingTop: 8,
     shadowColor: '#000',
-    shadowOpacity: 0.06,
-    shadowRadius: 12,
+    shadowOpacity: 0.05,
+    shadowRadius: 10,
     elevation: 8,
   },
   btn: {
@@ -75,7 +74,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 6,
-    gap: 4,
+    gap: 3,
   },
   iconWrap: {
     width: 40,
@@ -85,15 +84,15 @@ const styles = StyleSheet.create({
     borderRadius: 10,
   },
   iconWrapActive: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#EDE9F7',
   },
   label: {
     fontSize: 11,
-    fontWeight: '700',
+    fontWeight: '600',
     color: '#9CA3AF',
   },
   labelActive: {
-    color: AMBER,
-    fontWeight: '900',
+    color: PURPLE,
+    fontWeight: '800',
   },
 });

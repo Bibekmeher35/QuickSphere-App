@@ -1,0 +1,95 @@
+╔═══════════════════════════════════════════════════════════════╗
+║           📱 PROVIDER APP APK BUILD - CHEATSHEET             ║
+╚═══════════════════════════════════════════════════════════════╝
+
+🎯 QUICK BUILD (Copy & Paste):
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cd /Users/bibekmeher/Documents/COLLEGE/Projects/QuickSphere/provider-app && eas build -p android --profile preview
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+⏱️  Time: 10-20 minutes
+📦 Output: APK file (~50-80 MB)
+🔗 Download: Link provided after build
+
+
+📋 BUILD PROFILES:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1️⃣  PREVIEW (Testing):
+   eas build -p android --profile preview
+   ✓ For internal testing
+   ✓ Quick distribution
+   ✓ No Play Store submission
+
+2️⃣  PRODUCTION (Release):
+   eas build -p android --profile production
+   ✓ For Play Store
+   ✓ Public release
+   ✓ Optimized build
+
+
+🔍 MONITOR BUILD:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+# List all builds
+eas build:list
+
+# View specific build
+eas build:view [build-id]
+
+# Download build
+eas build:download [build-id]
+
+# Cancel running build
+eas build:cancel [build-id]
+
+
+📱 INSTALL APK:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Method 1 - Direct Install:
+1. Download APK from EAS link
+2. Transfer to Android device
+3. Settings > Security > Enable "Unknown Sources"
+4. Tap APK file to install
+
+Method 2 - ADB Install:
+adb install path/to/provider-app.apk
+
+
+🛠️  TROUBLESHOOTING:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Build Failed?
+→ Check: eas build:view [build-id]
+→ View logs for errors
+
+Credentials Issue?
+→ Run: eas credentials
+→ Select: Generate new keystore
+
+Build Stuck?
+→ Wait 20 minutes (normal)
+→ Check: https://expo.dev
+
+
+✅ CURRENT STATUS:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✓ EAS CLI: Installed
+✓ Account: bibek35 (bibekmeher35@gmail.com)
+✓ Project ID: 952d716e-d83c-40ee-8037-948b284389ea
+✓ Config: eas.json created
+✓ Status: READY TO BUILD
+
+
+🚀 START BUILD NOW:
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+cd provider-app && eas build -p android --profile preview
+
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+That's it! Your APK will be ready in ~15 minutes! 🎉

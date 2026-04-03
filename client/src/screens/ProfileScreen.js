@@ -11,27 +11,29 @@ import {
 } from 'react-native';
 import { useAuth } from '../context/AuthContext';
 import { useNavigation } from '@react-navigation/native';
+import { Ionicons } from '@expo/vector-icons';
 
 // ─── Theme ────────────────────────────────────────────────────────────────────
-const AMBER     = '#F97316';
-const AMBER_BG  = '#FFF7ED';
-const AMBER_MID = '#EA580C';
+const PURPLE       = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
 
 // ─── Components ───────────────────────────────────────────────────────────────
-function ActionRow({ title, icon, onPress, destructive }) {
+function ActionRow({ title, iconName, onPress, destructive }) {
   return (
     <TouchableOpacity
-      style={s.actionRow}
+      style={st.actionRow}
       onPress={onPress}
       activeOpacity={0.7}
     >
-      <View style={[s.actionIconWrap, destructive && s.actionIconWrapDestructive]}>
-        <Text style={s.actionIcon}>{icon}</Text>
+      <View style={[st.actionIconWrap, destructive && st.actionIconWrapDestructive]}>
+        <Ionicons name={iconName} size={20} color={destructive ? '#DC2626' : PURPLE_MID} />
       </View>
-      <Text style={[s.actionTitle, destructive && s.actionTitleDestructive]}>
+      <Text style={[st.actionTitle, destructive && st.actionTitleDestructive]}>
         {title}
       </Text>
-      <Text style={s.actionArrow}>›</Text>
+      <Ionicons name="chevron-forward" size={18} color="#CBD5E1" />
     </TouchableOpacity>
   );
 }
@@ -42,7 +44,6 @@ export default function ProfileScreen() {
   const navigation = useNavigation();
   const [refreshing, setRefreshing] = useState(false);
 
-  // A simulate refresh (since the profile data generally comes from context or auth token for the customer side)
   const onRefresh = useCallback(() => {
     setRefreshing(true);
     setTimeout(() => setRefreshing(false), 800);
@@ -64,61 +65,62 @@ export default function ProfileScreen() {
 
   return (
     <ScrollView
-      contentContainerStyle={s.wrap}
+      contentContainerStyle={st.wrap}
       showsVerticalScrollIndicator={false}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={AMBER} />}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={PURPLE} />}
     >
       {/* ── Avatar Profile Header ── */}
-      <View style={s.headerSection}>
-        <View style={s.avatarCircle}>
-          <Text style={s.avatarInitial}>{fallbackInitial}</Text>
+      <View style={st.headerSection}>
+        <View style={st.avatarCircle}>
+          <Text style={st.avatarInitial}>{fallbackInitial}</Text>
         </View>
-        <Text style={s.userName}>{user?.name || 'Customer'}</Text>
-        <Text style={s.userEmail}>{user?.email || '—'}</Text>
+        <Text style={st.userName}>{user?.name || 'Customer'}</Text>
+        <Text style={st.userEmail}>{user?.email || '—'}</Text>
         {user?.phone ? (
-          <View style={s.pill}>
-            <Text style={s.pillText}>📞 {user.phone}</Text>
+          <View style={st.pill}>
+            <Ionicons name="call-outline" size={14} color={PURPLE_MID} style={{ marginRight: 6 }} />
+            <Text style={st.pillText}>{user.phone}</Text>
           </View>
         ) : null}
       </View>
 
       {/* ── Profile Controls ── */}
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Account Settings</Text>
-        <View style={s.cardContent}>
+      <View style={st.card}>
+        <Text style={st.cardTitle}>Account Settings</Text>
+        <View style={st.cardContent}>
           <ActionRow
             title="Edit Profile"
-            icon="✏️"
+            iconName="create-outline"
             onPress={() => Alert.alert('Coming Soon', 'Edit profile feature is in development.')}
           />
-          <View style={s.divider} />
+          <View style={st.divider} />
           <ActionRow
             title="Payment Methods"
-            icon="💳"
+            iconName="card-outline"
             onPress={() => Alert.alert('Coming Soon', 'Manage your cards here.')}
           />
-          <View style={s.divider} />
+          <View style={st.divider} />
           <ActionRow
             title="Notification Preferences"
-            icon="🔔"
+            iconName="notifications-outline"
             onPress={() => Alert.alert('Coming Soon', 'Manage push notifications.')}
           />
         </View>
       </View>
 
       {/* ── Support & Security ── */}
-      <View style={s.card}>
-        <Text style={s.cardTitle}>Support & More</Text>
-        <View style={s.cardContent}>
+      <View style={st.card}>
+        <Text style={st.cardTitle}>Support & More</Text>
+        <View style={st.cardContent}>
           <ActionRow
             title="Help Center"
-            icon="🎧"
+            iconName="headset-outline"
             onPress={() => Alert.alert('Coming Soon', 'Contact customer support.')}
           />
-          <View style={s.divider} />
+          <View style={st.divider} />
           <ActionRow
             title="Privacy Policy"
-            icon="🔒"
+            iconName="lock-closed-outline"
             onPress={() => Alert.alert('Coming Soon', 'Read our privacy policy.')}
           />
         </View>
@@ -126,28 +128,28 @@ export default function ProfileScreen() {
 
       {/* ── Logout Button ── */}
       <TouchableOpacity
-        style={s.logoutBtn}
+        style={st.logoutBtn}
         onPress={handleLogout}
         activeOpacity={0.8}
       >
-        <Text style={s.logoutBtnText}>Sign Out</Text>
+        <Ionicons name="log-out-outline" size={20} color="#DC2626" style={{ marginRight: 8 }} />
+        <Text style={st.logoutBtnText}>Sign Out</Text>
       </TouchableOpacity>
 
-      <Text style={s.versionText}>QuickSphere Client App v1.0.0</Text>
+      <Text style={st.versionText}>QuickSphere Client App v1.0.0</Text>
       
-      {/* Spacer for bottom nav */}
       <View style={{ height: 40 }} />
     </ScrollView>
   );
 }
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
-const s = StyleSheet.create({
+const st = StyleSheet.create({
   wrap: {
     padding: 20,
-    backgroundColor: '#FAFAFA',
+    backgroundColor: '#F8F6FB',
     flexGrow: 1,
-    gap: 20,
+    gap: 18,
     paddingTop: Platform.OS === 'ios' ? 64 : 48,
   },
   
@@ -157,37 +159,39 @@ const s = StyleSheet.create({
     marginBottom: 8,
   },
   avatarCircle: {
-    width: 90, height: 90, borderRadius: 45,
-    backgroundColor: AMBER_BG,
+    width: 88, height: 88, borderRadius: 44,
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 3, borderColor: '#FED7AA',
-    shadowColor: AMBER, shadowOpacity: 0.15, shadowRadius: 10,
+    borderWidth: 3, borderColor: '#DDD6F0',
+    shadowColor: PURPLE, shadowOpacity: 0.12, shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 }, elevation: 4,
     marginBottom: 16,
   },
-  avatarInitial: { fontSize: 32, fontWeight: '900', color: AMBER },
-  userName: { fontSize: 24, fontWeight: '900', color: '#0F172A', letterSpacing: -0.3 },
+  avatarInitial: { fontSize: 32, fontWeight: '800', color: PURPLE },
+  userName: { fontSize: 22, fontWeight: '800', color: '#1F2937', letterSpacing: -0.3 },
   userEmail: { fontSize: 14, color: '#64748B', fontWeight: '500', marginTop: 4 },
   pill: {
-    backgroundColor: '#F1F5F9',
-    paddingHorizontal: 12, paddingVertical: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: PURPLE_LIGHT,
+    paddingHorizontal: 14, paddingVertical: 6,
     borderRadius: 20,
     marginTop: 10,
   },
-  pillText: { fontSize: 13, color: '#475569', fontWeight: '600' },
+  pillText: { fontSize: 13, color: PURPLE_MID, fontWeight: '600' },
 
   // Cards
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 20,
-    borderWidth: 1, borderColor: '#F1F5F9',
-    shadowColor: '#64748B', shadowOpacity: 0.05, shadowRadius: 10,
+    borderRadius: 18,
+    borderWidth: 1, borderColor: '#E8E4EF',
+    shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 10,
     shadowOffset: { width: 0, height: 4 }, elevation: 2,
     overflow: 'hidden',
     paddingTop: 16,
   },
   cardTitle: {
-    fontSize: 13, fontWeight: '800', color: '#94A3B8',
+    fontSize: 12, fontWeight: '700', color: '#9CA3AF',
     textTransform: 'uppercase', letterSpacing: 1,
     paddingHorizontal: 20, marginBottom: 8,
   },
@@ -195,7 +199,7 @@ const s = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   divider: {
-    height: 1, backgroundColor: '#F1F5F9',
+    height: 1, backgroundColor: '#F0ECF5',
     marginLeft: 60, marginRight: 20,
   },
 
@@ -206,35 +210,32 @@ const s = StyleSheet.create({
   },
   actionIconWrap: {
     width: 36, height: 36, borderRadius: 10,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
     marginRight: 14,
   },
   actionIconWrapDestructive: {
     backgroundColor: '#FEF2F2',
   },
-  actionIcon: { fontSize: 18 },
   actionTitle: {
-    flex: 1, fontSize: 16, fontWeight: '700', color: '#1E293B',
+    flex: 1, fontSize: 15, fontWeight: '600', color: '#1E293B',
   },
   actionTitleDestructive: {
     color: '#DC2626',
   },
-  actionArrow: {
-    fontSize: 24, color: '#CBD5E1', fontWeight: '500', marginTop: -2,
-  },
 
   // Logout Button
   logoutBtn: {
-    marginTop: 12,
+    marginTop: 8,
     backgroundColor: '#FEF2F2',
     paddingVertical: 16,
-    borderRadius: 16,
+    borderRadius: 14,
+    flexDirection: 'row',
     alignItems: 'center', justifyContent: 'center',
-    borderWidth: 1.5, borderColor: '#FECACA',
+    borderWidth: 1, borderColor: '#FECACA',
   },
   logoutBtnText: {
-    fontSize: 16, fontWeight: '800', color: '#DC2626',
+    fontSize: 15, fontWeight: '700', color: '#DC2626',
   },
   
   // Footer

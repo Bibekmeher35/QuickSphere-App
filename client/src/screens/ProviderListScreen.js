@@ -3,24 +3,30 @@ import {
   ActivityIndicator,
   Alert,
   FlatList,
-  Pressable,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
-
+import * as Haptics from 'expo-haptics';
+import { Ionicons } from '@expo/vector-icons';
+import AnimatedPressable from '../components/AnimatedPressable';
 import { api } from '../api/api';
+
+const PURPLE       = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
 
 // ─── Skill icon mapping ───────────────────────────────────────────────────────
 const SKILL_ICONS = {
-  electrician: '⚡', plumber: '🔧', cleaner: '🧹', tutor: '📚',
-  carpenter: '🪚', painter: '🎨', 'pest control': '🐜',
-  'purifier fixer': '🚰', 'toilet cleaner': '🚽',
+  electrician: 'flash', plumber: 'water', cleaner: 'sparkles', tutor: 'book',
+  carpenter: 'build', painter: 'color-palette', 'pest control': 'bug',
+  'purifier fixer': 'filter', 'toilet cleaner': 'water',
 };
 const getSkillIcon = (skill = '') =>
-  SKILL_ICONS[skill.toLowerCase()] || '✨';
+  SKILL_ICONS[skill.toLowerCase()] || 'star';
 
 // ─── Rating display helper ────────────────────────────────────────────────────
 function RatingStars({ avg, count }) {
@@ -29,7 +35,7 @@ function RatingStars({ avg, count }) {
     <View style={styles.ratingBadge}>
       {display ? (
         <>
-          <Text style={styles.star}>★</Text>
+          <Ionicons name="star" size={14} color="#F59E0B" />
           <Text style={styles.ratingText}>{display}</Text>
           <Text style={styles.ratingCount}>({count})</Text>
         </>
@@ -54,7 +60,6 @@ export default function ProviderListScreen({ route, navigation }) {
     async function load() {
       try {
         setLoading(true);
-        // Fetch ALL providers for this service (don't filter by location on backend)
         const resp = await api.get('/api/providers', {
           params: { serviceId, scheduledAt },
         });
@@ -85,7 +90,6 @@ export default function ProviderListScreen({ route, navigation }) {
         serviceLocation: { address: locationText },
       };
       
-      // Merge exact coordinates if the user explicitly picked via the map tool
       if (coordinates && Array.isArray(coordinates) && coordinates.length === 2) {
         body.serviceLocation.coordinates = coordinates;
       }
@@ -98,25 +102,21 @@ export default function ProviderListScreen({ route, navigation }) {
     }
   }, [serviceId, scheduledAt, coordinates, locationText, navigation]);
 
-  // Extract unique skills for filter chips
   const uniqueSkills = useMemo(() => {
     const skillSet = new Set();
     allProviders.forEach((p) => p.skills?.forEach((s) => skillSet.add(s)));
     return ['All', ...Array.from(skillSet)];
   }, [allProviders]);
 
-  // Filter and sort providers
   const filteredProviders = useMemo(() => {
     let list = [...allProviders];
 
-    // Skill filter
     if (selectedSkillFilter !== 'All') {
       list = list.filter((p) =>
         p.skills?.some((s) => s.toLowerCase() === selectedSkillFilter.toLowerCase())
       );
     }
 
-    // Search filter (name or location)
     if (searchQuery.trim()) {
       const q = searchQuery.trim().toLowerCase();
       list = list.filter(
@@ -127,26 +127,23 @@ export default function ProviderListScreen({ route, navigation }) {
       );
     }
 
-    // Sort: providers matching user location first, then by rating desc
     const userLoc = (locationText || '').toLowerCase();
     list.sort((a, b) => {
       const aMatch = (a.locationText || '').toLowerCase().includes(userLoc) ? 1 : 0;
       const bMatch = (b.locationText || '').toLowerCase().includes(userLoc) ? 1 : 0;
-      if (bMatch !== aMatch) return bMatch - aMatch; // location match first
-      return (b.ratingAvg || 0) - (a.ratingAvg || 0); // then by rating
+      if (bMatch !== aMatch) return bMatch - aMatch;
+      return (b.ratingAvg || 0) - (a.ratingAvg || 0);
     });
 
     return list;
   }, [allProviders, searchQuery, selectedSkillFilter, locationText]);
 
-  // Initials helper
   const getInitials = (name) => {
     const parts = String(name || 'P').split(' ');
     if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
     return parts[0][0]?.toUpperCase() || 'P';
   };
 
-  // Does this provider match the user's searched location?
   const isNearby = useCallback((provLoc) => {
     if (!locationText) return false;
     return (provLoc || '').toLowerCase().includes(locationText.toLowerCase());
@@ -158,7 +155,7 @@ export default function ProviderListScreen({ route, navigation }) {
       <View style={styles.headerSection}>
         <View style={styles.header}>
           <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()} activeOpacity={0.7}>
-            <Text style={styles.backBtnText}>‹</Text>
+            <Ionicons name="chevron-back" size={22} color={PURPLE} />
           </TouchableOpacity>
           <View style={styles.headerText}>
             <Text style={styles.title}>Available Pros</Text>
@@ -170,7 +167,7 @@ export default function ProviderListScreen({ route, navigation }) {
 
         {/* Search bar */}
         <View style={styles.searchBar}>
-          <Text style={styles.searchIcon}>🔍</Text>
+          <Ionicons name="search-outline" size={18} color="#9CA3AF" style={{ marginRight: 10 }} />
           <TextInput
             style={styles.searchInput}
             value={searchQuery}
@@ -180,7 +177,7 @@ export default function ProviderListScreen({ route, navigation }) {
           />
           {searchQuery.length > 0 && (
             <Pressable onPress={() => setSearchQuery('')}>
-              <Text style={styles.clearBtn}>✕</Text>
+              <Ionicons name="close-circle" size={18} color="#9CA3AF" />
             </Pressable>
           )}
         </View>
@@ -196,17 +193,19 @@ export default function ProviderListScreen({ route, navigation }) {
             renderItem={({ item }) => {
               const active = item === selectedSkillFilter;
               return (
-                <Pressable
+                <AnimatedPressable
                   onPress={() => setSelectedSkillFilter(item)}
                   style={[styles.chip, active && styles.chipActive]}
+                  scaleTo={0.95}
+                  haptic="light"
                 >
                   {item !== 'All' && (
-                    <Text style={styles.chipIcon}>{getSkillIcon(item)}</Text>
+                    <Ionicons name={getSkillIcon(item)} size={14} color={active ? '#FFFFFF' : PURPLE_MID} />
                   )}
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>
                     {item === 'All' ? 'All' : item}
                   </Text>
-                </Pressable>
+                </AnimatedPressable>
               );
             }}
           />
@@ -220,7 +219,10 @@ export default function ProviderListScreen({ route, navigation }) {
         contentContainerStyle={styles.listContent}
         showsVerticalScrollIndicator={false}
         refreshing={loading}
-        onRefresh={() => setLoading(true)}
+        onRefresh={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+          setLoading(true);
+        }}
         renderItem={({ item }) => {
           const nearby = isNearby(item.locationText);
           return (
@@ -228,14 +230,15 @@ export default function ProviderListScreen({ route, navigation }) {
               {/* Nearby badge ribbon */}
               {nearby && (
                 <View style={styles.nearbyRibbon}>
-                  <Text style={styles.nearbyRibbonText}>📍 Near You</Text>
+                  <Ionicons name="location" size={12} color={PURPLE} style={{ marginRight: 4 }} />
+                  <Text style={styles.nearbyRibbonText}>Near You</Text>
                 </View>
               )}
 
               {/* Top Row: Avatar + Info */}
               <View style={styles.cardHeader}>
                 <View style={[styles.avatar, nearby && styles.avatarNearby]}>
-                  <Text style={styles.avatarText}>{getInitials(item.name)}</Text>
+                  <Text style={[styles.avatarText, nearby && { color: '#FFFFFF' }]}>{getInitials(item.name)}</Text>
                 </View>
                 <View style={styles.providerInfo}>
                   <Text style={styles.providerName} numberOfLines={1}>
@@ -247,7 +250,7 @@ export default function ProviderListScreen({ route, navigation }) {
 
               {/* Location Row */}
               <View style={styles.locationRow}>
-                <Text style={styles.locPin}>📍</Text>
+                <Ionicons name="location-outline" size={16} color={PURPLE_MID} />
                 <Text style={styles.locText} numberOfLines={1}>
                   {item.locationText || 'Location not specified'}
                 </Text>
@@ -263,7 +266,7 @@ export default function ProviderListScreen({ route, navigation }) {
                 <View style={styles.skillsRow}>
                   {item.skills.map((skill, i) => (
                     <View key={i} style={styles.skillPill}>
-                      <Text style={styles.skillIcon}>{getSkillIcon(skill)}</Text>
+                      <Ionicons name={getSkillIcon(skill)} size={12} color={PURPLE_MID} />
                       <Text style={styles.skillText}>{skill}</Text>
                     </View>
                   ))}
@@ -271,22 +274,23 @@ export default function ProviderListScreen({ route, navigation }) {
               )}
 
               {/* Book CTA */}
-              <Pressable
-                style={({ pressed }) => [
+              <AnimatedPressable
+                style={[
                   styles.bookBtn,
                   nearby && styles.bookBtnNearby,
-                  pressed && styles.bookBtnPressed,
                 ]}
                 onPress={() => !booking && onSelectProvider(item._id)}
+                scaleTo={0.96}
+                haptic="medium"
               >
                 <Text style={styles.bookBtnText}>Book Now</Text>
-              </Pressable>
+              </AnimatedPressable>
             </View>
           );
         }}
         ListEmptyComponent={
           <View style={styles.emptyWrap}>
-            <Text style={styles.emptyIcon}>👤</Text>
+            <Ionicons name="person-outline" size={48} color="#D1D5DB" />
             <Text style={styles.emptyTitle}>
               {loading ? 'Finding providers...' : 'No providers match your search'}
             </Text>
@@ -302,7 +306,7 @@ export default function ProviderListScreen({ route, navigation }) {
       {/* ── Booking overlay ── */}
       {booking && (
         <View style={styles.bookingOverlay}>
-          <ActivityIndicator size="large" color="#0F172A" />
+          <ActivityIndicator size="large" color={PURPLE} />
           <Text style={styles.bookingText}>Creating your booking...</Text>
         </View>
       )}
@@ -312,16 +316,14 @@ export default function ProviderListScreen({ route, navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#FFFFFF', position: 'relative' },
+  container: { flex: 1, backgroundColor: '#F8F6FB', position: 'relative' },
 
-  // Header section (header + search + chips)
   headerSection: {
     backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
+    borderBottomColor: '#F0ECF5',
   },
 
-  // Header row
   header: {
     backgroundColor: '#FFFFFF',
     paddingTop: 20,
@@ -333,223 +335,199 @@ const styles = StyleSheet.create({
   },
   backBtn: {
     width: 40, height: 40, borderRadius: 20,
-    backgroundColor: '#F3F4F6',
+    backgroundColor: PURPLE_LIGHT,
     alignItems: 'center', justifyContent: 'center',
     flexShrink: 0,
   },
-  backBtnText: { fontSize: 26, color: '#000000', lineHeight: 30, marginTop: -2 },
   headerText: { flex: 1 },
   title: {
-    fontSize: 24,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: -0.5,
+    fontSize: 22,
+    fontWeight: '800',
+    color: '#1F2937',
+    letterSpacing: -0.3,
   },
   resultCount: {
-    fontSize: 14,
+    fontSize: 13,
     color: '#6B7280',
-    fontWeight: '700',
+    fontWeight: '600',
     marginTop: 2,
   },
 
-  // Search bar
   searchBar: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
-    borderRadius: 8,
+    backgroundColor: '#F8F6FB',
+    borderRadius: 10,
     paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    paddingVertical: 13,
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     marginHorizontal: 20,
     marginBottom: 12,
   },
-  searchIcon: { fontSize: 16, marginRight: 10, opacity: 0.8 },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    color: '#000000',
+    fontSize: 14,
+    color: '#1F2937',
     padding: 0,
-    fontWeight: '600',
+    fontWeight: '500',
   },
-  clearBtn: { fontSize: 13, color: '#9CA3AF', paddingHorizontal: 6, fontWeight: '800' },
 
-  // Filter chips
-  chipRow: { gap: 10, paddingBottom: 4 },
+  chipRow: { gap: 10, paddingHorizontal: 20, paddingBottom: 14 },
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingVertical: 10,
-    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 9,
+    borderRadius: 10,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     gap: 6,
   },
-  chipActive: { backgroundColor: '#F97316', borderColor: '#F97316' },
-  chipIcon: { fontSize: 14 },
+  chipActive: { backgroundColor: PURPLE, borderColor: PURPLE },
   chipText: {
-    fontSize: 14,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
     color: '#4B5563',
     textTransform: 'capitalize',
   },
   chipTextActive: { color: '#FFFFFF' },
 
-  // List
-  listContent: { padding: 24, paddingBottom: 40, gap: 16 },
+  listContent: { padding: 20, paddingBottom: 40, gap: 14 },
 
-  // Card
   card: {
-    padding: 20,
-    borderRadius: 12,
+    padding: 18,
+    borderRadius: 14,
     backgroundColor: '#FFFFFF',
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     overflow: 'hidden',
   },
   cardDisabled: { opacity: 0.5 },
 
-  // Nearby ribbon
   nearbyRibbon: {
     position: 'absolute',
     top: 0,
     right: 0,
-    backgroundColor: '#F3F4F6',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: PURPLE_LIGHT,
     paddingHorizontal: 12,
     paddingVertical: 6,
     borderBottomLeftRadius: 12,
-    borderBottomWidth: 1.5,
-    borderLeftWidth: 1.5,
-    borderColor: '#E5E7EB',
   },
   nearbyRibbonText: {
     fontSize: 11,
-    fontWeight: '900',
-    color: '#000000',
+    fontWeight: '800',
+    color: PURPLE,
   },
 
-  // Card header
   cardHeader: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: 16,
+    marginBottom: 14,
   },
   avatar: {
-    width: 56,
-    height: 56,
-    borderRadius: 8,
-    backgroundColor: '#F3F4F6',
+    width: 52,
+    height: 52,
+    borderRadius: 12,
+    backgroundColor: PURPLE_LIGHT,
     justifyContent: 'center',
     alignItems: 'center',
-    marginRight: 16,
+    marginRight: 14,
   },
   avatarNearby: {
-    backgroundColor: '#F97316',
+    backgroundColor: PURPLE,
   },
-  avatarText: { fontSize: 18, fontWeight: '900', color: '#000000' },
+  avatarText: { fontSize: 18, fontWeight: '800', color: PURPLE },
   providerInfo: { flex: 1 },
   providerName: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: '#000000',
-    marginBottom: 6,
+    fontSize: 17,
+    fontWeight: '800',
+    color: '#1F2937',
+    marginBottom: 5,
   },
 
-  // Rating
-  ratingBadge: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  star: { fontSize: 14, color: '#000000' },
-  ratingText: { fontSize: 14, fontWeight: '800', color: '#000000' },
-  ratingCount: { fontSize: 13, fontWeight: '600', color: '#6B7280' },
-  ratingNew: { fontSize: 13, fontWeight: '800', color: '#6B7280' },
+  ratingBadge: { flexDirection: 'row', alignItems: 'center', gap: 5 },
+  ratingText: { fontSize: 14, fontWeight: '700', color: '#374151' },
+  ratingCount: { fontSize: 13, fontWeight: '500', color: '#6B7280' },
+  ratingNew: { fontSize: 13, fontWeight: '700', color: '#9CA3AF' },
 
-  // Location row
   locationRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F8F6FB',
     paddingHorizontal: 14,
     paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 16,
+    borderRadius: 10,
+    marginBottom: 14,
     gap: 8,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
   },
-  locPin: { fontSize: 14 },
   locText: {
     flex: 1,
-    fontSize: 14,
+    fontSize: 13,
     color: '#374151',
-    fontWeight: '700',
+    fontWeight: '600',
   },
   nearbyTag: {
-    backgroundColor: '#F97316',
+    backgroundColor: PURPLE,
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 6,
   },
   nearbyTagText: {
     fontSize: 10,
-    fontWeight: '900',
+    fontWeight: '800',
     color: '#FFFFFF',
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
 
-  // Skills row
   skillsRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',
-    gap: 10,
-    marginBottom: 20,
+    gap: 8,
+    marginBottom: 16,
   },
   skillPill: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 12,
-    paddingVertical: 6,
-    borderRadius: 6,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
-    gap: 6,
+    backgroundColor: PURPLE_LIGHT,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 8,
+    gap: 5,
   },
-  skillIcon: { fontSize: 12 },
   skillText: {
-    fontSize: 13,
-    color: '#000000',
-    fontWeight: '800',
+    fontSize: 12,
+    color: PURPLE,
+    fontWeight: '700',
     textTransform: 'capitalize',
   },
 
-  // Book button
   bookBtn: {
-    backgroundColor: '#F97316',
-    paddingVertical: 16,
-    borderRadius: 8,
+    backgroundColor: ORANGE,
+    paddingVertical: 15,
+    borderRadius: 12,
     alignItems: 'center',
     justifyContent: 'center',
-    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
+    shadowColor: ORANGE, shadowOpacity: 0.25, shadowRadius: 8, elevation: 5,
   },
-  bookBtnNearby: { backgroundColor: '#F97316' },
-  bookBtnPressed: { opacity: 0.75 },
+  bookBtnNearby: { backgroundColor: PURPLE },
   bookBtnText: {
     color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '900',
-    letterSpacing: 0.5,
+    fontSize: 15,
+    fontWeight: '800',
+    letterSpacing: 0.3,
   },
 
-  // Empty
   emptyWrap: { alignItems: 'center', marginTop: 80, gap: 14 },
-  emptyIcon: { fontSize: 48, opacity: 0.5 },
-  emptyTitle: { fontSize: 18, color: '#9CA3AF', fontWeight: '800', textAlign: 'center' },
-  clearAllText: { fontSize: 15, color: '#000000', fontWeight: '900', marginTop: 10 },
+  emptyTitle: { fontSize: 16, color: '#9CA3AF', fontWeight: '700', textAlign: 'center' },
+  clearAllText: { fontSize: 14, color: PURPLE, fontWeight: '800', marginTop: 10 },
 
-  // Booking overlay
   bookingOverlay: {
     position: 'absolute',
     top: 0,
@@ -562,5 +540,5 @@ const styles = StyleSheet.create({
     gap: 16,
     zIndex: 10,
   },
-  bookingText: { fontWeight: '900', color: '#000000', fontSize: 18 },
+  bookingText: { fontWeight: '800', color: PURPLE, fontSize: 17 },
 });

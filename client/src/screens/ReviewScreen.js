@@ -79,44 +79,48 @@ export default function ReviewScreen({ route, navigation }) {
   );
 }
 
+const PURPLE = '#4A1D96';
+const PURPLE_LIGHT = '#EDE9F7';
+const ORANGE = '#D4540F';
+
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, backgroundColor: '#FFFFFF', padding: 24, paddingTop: 32 },
+  container: { flexGrow: 1, backgroundColor: '#F8F6FB', padding: 24, paddingTop: 32 },
   
   card: {
-    backgroundColor: '#FFFFFF', borderRadius: 12, padding: 24,
-    borderWidth: 1.5, borderColor: '#E5E7EB',
+    backgroundColor: '#FFFFFF', borderRadius: 16, padding: 24,
+    borderWidth: 1, borderColor: '#E8E4EF',
   },
 
   header: { alignItems: 'center', marginBottom: 32 },
-  title: { fontSize: 26, fontWeight: '900', color: '#000000', letterSpacing: -0.5, marginBottom: 8 },
-  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '600', textAlign: 'center', lineHeight: 22 },
+  title: { fontSize: 24, fontWeight: '800', color: '#1F2937', letterSpacing: -0.3, marginBottom: 8 },
+  subtitle: { fontSize: 14, color: '#6B7280', fontWeight: '500', textAlign: 'center', lineHeight: 22 },
 
   section: { marginBottom: 28 },
-  label: { fontSize: 13, fontWeight: '900', color: '#4B5563', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 },
+  label: { fontSize: 12, fontWeight: '800', color: '#6B7280', textTransform: 'uppercase', letterSpacing: 1, marginBottom: 12 },
 
   starRow: { flexDirection: 'row', gap: 12 },
   star: { 
-    width: 48, height: 48, borderRadius: 8, 
-    borderWidth: 1.5, borderColor: '#E5E7EB', 
-    alignItems: 'center', justifyContent: 'center', backgroundColor: '#F9FAFB' 
+    width: 48, height: 48, borderRadius: 12, 
+    borderWidth: 1, borderColor: '#E8E4EF', 
+    alignItems: 'center', justifyContent: 'center', backgroundColor: '#F8F6FB' 
   },
-  starActive: { backgroundColor: '#F97316', borderColor: '#F97316' },
+  starActive: { backgroundColor: PURPLE, borderColor: PURPLE },
   starText: { fontSize: 24, color: '#D1D5DB' },
   starTextActive: { color: '#FFFFFF' },
 
   input: { 
-    borderWidth: 1.5, borderColor: '#E5E7EB', borderRadius: 8, 
-    padding: 16, minHeight: 140, backgroundColor: '#F9FAFB',
-    fontSize: 16, color: '#000000', lineHeight: 24, fontWeight: '600'
+    borderWidth: 1, borderColor: '#E8E4EF', borderRadius: 12, 
+    padding: 16, minHeight: 140, backgroundColor: '#F8F6FB',
+    fontSize: 15, color: '#1F2937', lineHeight: 24, fontWeight: '500'
   },
 
   submitBtn: {
-    backgroundColor: '#F97316', paddingVertical: 18, borderRadius: 8,
+    backgroundColor: ORANGE, paddingVertical: 18, borderRadius: 12,
     alignItems: 'center', justifyContent: 'center', marginTop: 16,
-    shadowColor: '#F97316', shadowOpacity: 0.3, shadowRadius: 10, elevation: 6,
+    shadowColor: ORANGE, shadowOpacity: 0.25, shadowRadius: 8, elevation: 5,
   },
   submitBtnDisabled: { opacity: 0.7 },
-  submitBtnText: { color: '#FFFFFF', fontSize: 16, fontWeight: '900', letterSpacing: 0.5 },
+  submitBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800', letterSpacing: 0.3 },
 
   cancelBtn: { paddingVertical: 18, alignItems: 'center', marginTop: 4 },
   cancelText: { fontSize: 15, color: '#6B7280', fontWeight: '800' }

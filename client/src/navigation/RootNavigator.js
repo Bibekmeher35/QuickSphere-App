@@ -38,7 +38,7 @@ export default function RootNavigator() {
   }
 
   return (
-    <Stack.Navigator screenOptions={{ headerShown: false }}>
+    <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right' }}>
       {token ? (
         user?.role !== 'customer' ? (
           <Stack.Screen name="WrongRole" component={WrongRoleScreen} />
@@ -52,13 +52,13 @@ export default function RootNavigator() {
           <Stack.Screen name="ProviderList"   component={wrapWithLayout(ProviderListScreen)}  />
           <Stack.Screen name="BookingDetail"  component={wrapWithLayout(BookingDetailScreen)} />
           <Stack.Screen name="BookingHistory" component={wrapWithLayout(BookingHistoryScreen)}/>
-          <Stack.Screen name="Review"         component={wrapWithLayout(ReviewScreen)}        />
-          <Stack.Screen name="MapSelectionScreen" component={wrapWithLayout(MapSelectionScreen)} />
+          <Stack.Screen name="Review"         component={wrapWithLayout(ReviewScreen)}        options={{ animation: 'fade' }} />
+          <Stack.Screen name="MapSelectionScreen" component={wrapWithLayout(MapSelectionScreen)} options={{ animation: 'slide_from_bottom' }} />
           <Stack.Screen name="Profile"        component={wrapWithLayout(ProfileScreen)}       />
         </>
         )
       ) : (
-        <Stack.Screen name="Auth" component={AuthScreen} />
+        <Stack.Screen name="Auth" component={AuthScreen} options={{ animation: 'fade' }} />
       )}
     </Stack.Navigator>
   );

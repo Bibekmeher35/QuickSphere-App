@@ -1,7 +1,9 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  Alert,
+  Animated,
+  Dimensions,
   FlatList,
+  Image,
   Pressable,
   RefreshControl,
   ScrollView,
@@ -11,15 +13,26 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import AnimatedPressable from '../components/AnimatedPressable';
+import ShimmerSkeleton from '../components/ShimmerSkeleton';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import { LinearGradient } from 'expo-linear-gradient';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
+import { getCategoryImage } from '../utils/categoryImages';
+
+// ─── Design tokens ───────────────────────────────────────────────────────────
+const PURPLE       = '#4A1D96';
+const PURPLE_DARK  = '#371272';
+const PURPLE_LIGHT = '#EDE9F7';
+const PURPLE_MID   = '#6B3FA0';
+const ORANGE       = '#D4540F';
+const ORANGE_SOFT  = '#FFF5EB';
+const BG           = '#F8F6FB';
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
-const AMBER = '#F97316';
-const AMBER_SOFT = '#FFF7ED';
-
 function firstName(full) {
   return String(full || '').trim().split(/\s+/)[0] || 'there';
 }
@@ -31,50 +44,152 @@ function timeOfDayGreeting() {
   return 'Good evening';
 }
 
-const getCategoryIcon = (name) => {
-  const n = String(name).toLowerCase();
-  if (n.includes('clean')) return 'sparkles';
-  if (n.includes('repair') || n.includes('fix')) return 'hammer';
-  if (n.includes('electric')) return 'flash';
-  if (n.includes('plumb')) return 'water';
-  if (n.includes('paint')) return 'color-palette';
-  if (n.includes('beauty') || n.includes('salon') || n.includes('hair')) return 'cut';
-  if (n.includes('move') || n.includes('pack')) return 'cube';
-  if (n.includes('ac') || n.includes('hvac') || n.includes('air')) return 'snow';
-  if (n.includes('pest')) return 'bug';
-  if (n.includes('garden') || n.includes('lawn')) return 'leaf';
-  if (n.includes('security') || n.includes('cctv')) return 'lock-closed';
-  return 'star';
-};
+
 
 const STATUS_COLORS = {
-  Pending:   { color: AMBER,     bg: AMBER_SOFT },
-  Accepted:  { color: AMBER,     bg: AMBER_SOFT },
-  Active:    { color: AMBER,     bg: AMBER_SOFT },
-  Completed: { color: '#059669', bg: '#ECFDF5'  },
-  Paid:      { color: '#059669', bg: '#ECFDF5'  },
-  Rejected:  { color: '#DC2626', bg: '#FEF2F2'  },
-  Cancelled: { color: '#DC2626', bg: '#FEF2F2'  },
+  Pending:   { color: ORANGE,    bg: ORANGE_SOFT },
+  Accepted:  { color: ORANGE,    bg: '#FFFFFF', border: ORANGE },
+  Active:    { color: '#FFFFFF',  bg: ORANGE, border: ORANGE },
+  Completed: { color: '#059669', bg: '#ECFDF5' },
+  Paid:      { color: '#6B7280', bg: '#F3F4F6' },
+  Rejected:  { color: '#DC2626', bg: '#FEF2F2' },
+  Cancelled: { color: '#DC2626', bg: '#FEF2F2' },
 };
 const getStatusStyle = (s) =>
   STATUS_COLORS[s] || { color: '#6B7280', bg: '#F3F4F6' };
 
 // ─── Special Offers Data ──────────────────────────────────────────────────────
 const OFFERS = [
-  { id: '1', title: '20% OFF\nFirst Booking', sub: 'New users special', emoji: '🎉', dark: true },
-  { id: '2', title: 'Same-Day\nService!', sub: 'Book before 2 PM', emoji: '⚡', dark: false },
-  { id: '3', title: 'Top Rated\nProviders', sub: 'Verified & 5★', emoji: '⭐', dark: false },
+  { id: '1', title: '20% OFF First\nBooking', sub: 'New users special', badge: 'New users', dark: true },
+  { id: '2', title: 'Same-day\nservice!', sub: 'Book before 2 PM', icon: 'flash', dark: false },
+  { id: '3', title: 'Top Rated\nProviders', sub: 'Verified & 5★', icon: 'star', dark: false },
 ];
 
-// ─── Component: Category tile ─────────────────────────────────────────────────
-function CategoryTile({ item, onPress }) {
+// ─── Component: Carousel Banner ───────────────────────────────────────────────
+const { width: SCREEN_WIDTH } = Dimensions.get('window');
+const CARD_WIDTH = SCREEN_WIDTH * 0.75;
+const SPACING = 12;
+
+function OfferCarousel() {
+  const scrollX = useRef(new Animated.Value(0)).current;
+  const flatListRef = useRef(null);
+  const [currentIndex, setCurrentIndex] = useState(0);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      const nextIndex = (currentIndex + 1) % OFFERS.length;
+      flatListRef.current?.scrollToOffset({
+        offset: nextIndex * (CARD_WIDTH + SPACING),
+        animated: true,
+      });
+      setCurrentIndex(nextIndex);
+    }, 3000);
+    return () => clearInterval(interval);
+  }, [currentIndex]);
+
+  const renderOffer = ({ item, index }) => {
+    const inputRange = [
+      (index - 1) * (CARD_WIDTH + SPACING),
+      index * (CARD_WIDTH + SPACING),
+      (index + 1) * (CARD_WIDTH + SPACING),
+    ];
+    const scale = scrollX.interpolate({
+      inputRange,
+      outputRange: [0.9, 1, 0.9],
+      extrapolate: 'clamp',
+    });
+    const opacity = scrollX.interpolate({
+      inputRange,
+      outputRange: [0.6, 1, 0.6],
+      extrapolate: 'clamp',
+    });
+
+    return (
+      <Animated.View style={{ transform: [{ scale }], opacity }}>
+        <AnimatedPressable
+          style={[s.offerCard, item.dark && s.offerCardDark, { width: CARD_WIDTH }]}
+          scaleTo={0.95}
+          haptic="light"
+        >
+          {item.badge && (
+            <View style={s.offerBadge}>
+              <Text style={s.offerBadgeText}>{item.badge}</Text>
+            </View>
+          )}
+          {item.icon && (
+            <View style={s.offerIconWrap}>
+              <Ionicons name={item.icon} size={28} color={ORANGE} />
+            </View>
+          )}
+          <Text style={[s.offerTitle, item.dark && s.offerTitleDark]}>
+            {item.title}
+          </Text>
+          <Text style={[s.offerSub, item.dark && s.offerSubDark]}>{item.sub}</Text>
+        </AnimatedPressable>
+      </Animated.View>
+    );
+  };
+
   return (
-    <TouchableOpacity style={s.catTile} onPress={onPress} activeOpacity={0.75}>
-      <View style={s.catIconWrap}>
-        <Ionicons name={getCategoryIcon(item)} size={24} color={AMBER} />
+    <View>
+      <Animated.FlatList
+        ref={flatListRef}
+        data={OFFERS}
+        renderItem={renderOffer}
+        keyExtractor={(item) => item.id}
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        snapToInterval={CARD_WIDTH + SPACING}
+        decelerationRate="fast"
+        contentContainerStyle={{ paddingHorizontal: (SCREEN_WIDTH - CARD_WIDTH) / 2, gap: SPACING }}
+        onScroll={Animated.event(
+          [{ nativeEvent: { contentOffset: { x: scrollX } } }],
+          { useNativeDriver: true }
+        )}
+        scrollEventThrottle={16}
+      />
+      <View style={s.dotsContainer}>
+        {OFFERS.map((_, i) => (
+          <View key={i} style={[s.dot, i === currentIndex && s.dotActive]} />
+        ))}
       </View>
-      <Text style={s.catLabel} numberOfLines={2}>{String(item)}</Text>
-    </TouchableOpacity>
+    </View>
+  );
+}
+
+// ─── Component: Category tile ─────────────────────────────────────────────────
+function CategoryTile({ item, onPress, scrollX, index }) {
+  const CARD_W = 140;
+  const SPACING = 12;
+  const ITEM_SIZE = CARD_W + SPACING;
+  
+  const inputRange = [
+    (index - 1) * ITEM_SIZE,
+    index * ITEM_SIZE,
+    (index + 1) * ITEM_SIZE,
+  ];
+
+  const translateX = scrollX ? scrollX.interpolate({
+    inputRange,
+    outputRange: [ITEM_SIZE * 0.25, 0, -ITEM_SIZE * 0.25],
+    extrapolate: 'clamp',
+  }) : 0;
+
+  return (
+    <AnimatedPressable style={[s.catTile, { width: CARD_W }]} onPress={onPress} scaleTo={0.96}>
+      <View style={StyleSheet.absoluteFill}>
+        <Animated.Image 
+          source={getCategoryImage(item)} 
+          style={[s.catImageFull, { transform: [{ translateX }] }]} 
+          resizeMode="cover" 
+        />
+      </View>
+      <LinearGradient 
+        colors={['transparent', 'rgba(0,0,0,0.85)']} 
+        style={s.catGradient} 
+      />
+      <Text style={s.catLabelFull} numberOfLines={2}>{String(item)}</Text>
+    </AnimatedPressable>
   );
 }
 
@@ -90,24 +205,31 @@ function BookingCard({ booking, onPress }) {
     : '';
 
   return (
-    <TouchableOpacity style={s.bookingCard} onPress={onPress} activeOpacity={0.8}>
+    <AnimatedPressable style={s.bookingCard} onPress={onPress} scaleTo={0.97} haptic="medium">
       <View style={s.bookingCardLeft}>
         <Text style={s.bookingServiceName} numberOfLines={1}>
           {booking.serviceId?.name || 'Service'}
         </Text>
         {booking.providerId?.name ? (
-          <Text style={s.bookingProvider}>With {booking.providerId.name}</Text>
-        ) : null}
-        <Text style={s.bookingDate}>
-          {dateStr}{timeStr ? `  •  ${timeStr}` : ''}
-        </Text>
+          <Text style={s.bookingMeta}>
+            With {booking.providerId.name}  ·  {dateStr}, {timeStr}
+          </Text>
+        ) : (
+          <Text style={s.bookingMeta}>
+            {dateStr}{timeStr ? `  ·  ${timeStr}` : ''}
+          </Text>
+        )}
       </View>
-      <View style={[s.bookingBadge, { backgroundColor: st.bg }]}>
+      <View style={[
+        s.bookingBadge,
+        { backgroundColor: st.bg },
+        st.border && { borderWidth: 1.5, borderColor: st.border },
+      ]}>
         <Text style={[s.bookingBadgeText, { color: st.color }]}>
           {booking.status}
         </Text>
       </View>
-    </TouchableOpacity>
+    </AnimatedPressable>
   );
 }
 
@@ -115,6 +237,7 @@ function BookingCard({ booking, onPress }) {
 export default function HomeScreen({ navigation }) {
   const { user } = useAuth();
   const name = firstName(user?.name);
+  const catScrollX = useRef(new Animated.Value(0)).current;
 
   const [categories, setCategories] = useState([]);
   const [recentBookings, setRecentBookings] = useState([]);
@@ -139,7 +262,7 @@ export default function HomeScreen({ navigation }) {
       const resp = await api.get('/api/bookings/user');
       const sorted = (resp.data.bookings || [])
         .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))
-        .slice(0, 3); // show only 3 most recent
+        .slice(0, 3);
       setRecentBookings(sorted);
     } catch (e) {
       // silently fail
@@ -149,6 +272,7 @@ export default function HomeScreen({ navigation }) {
   }, []);
 
   const onRefresh = useCallback(async () => {
+    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     setRefreshing(true);
     await Promise.all([loadCategories(), loadBookings()]);
     setRefreshing(false);
@@ -169,7 +293,6 @@ export default function HomeScreen({ navigation }) {
 
   const handleSearch = () => {
     if (search.trim()) {
-      // Navigate to first matching category if found
       const match = categories.find((c) =>
         String(c).toLowerCase().includes(search.trim().toLowerCase())
       );
@@ -186,108 +309,112 @@ export default function HomeScreen({ navigation }) {
         <RefreshControl
           refreshing={refreshing}
           onRefresh={onRefresh}
-          colors={[AMBER]}
-          tintColor={AMBER}
+          colors={[PURPLE]}
+          tintColor={PURPLE}
         />
       }
     >
-      {/* ── HERO HEADER ── */}
-      <View style={s.hero}>
-        <View style={s.heroTextWrap}>
-          <Text style={s.greeting}>
-            {timeOfDayGreeting()}, {name}! 👋
-          </Text>
-          <Text style={s.heroSub}>What service can we help with today?</Text>
-        </View>
-      </View>
+      {/* ── HERO HEADER with curved bottom ── */}
+      <LinearGradient
+        colors={[PURPLE_DARK, PURPLE]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 1, y: 1 }}
+        style={s.hero}
+      >
+        <Text style={s.greeting}>
+          {timeOfDayGreeting()}, {name}!
+        </Text>
+        <Text style={s.heroSub}>What service can we help with today?</Text>
 
-      {/* ── SEARCH BAR ── */}
-      <View style={s.searchWrap}>
-        <View style={s.searchBar}>
-          <Text style={s.searchIcon}>🔍</Text>
-          <TextInput
-            style={s.searchInput}
-            placeholder="Search services..."
-            placeholderTextColor="#9CA3AF"
-            value={search}
-            onChangeText={setSearch}
-            returnKeyType="search"
-            onSubmitEditing={handleSearch}
-          />
-          {search.length > 0 && (
-            <TouchableOpacity onPress={() => setSearch('')}>
-              <Text style={s.searchClear}>✕</Text>
-            </TouchableOpacity>
-          )}
+        {/* Search bar inside hero */}
+        <View style={s.searchWrap}>
+          <View style={s.searchBar}>
+            <Ionicons name="search-outline" size={18} color="#9CA3AF" style={{ marginRight: 8 }} />
+            <TextInput
+              style={s.searchInput}
+              placeholder="Search services..."
+              placeholderTextColor="#9CA3AF"
+              value={search}
+              onChangeText={setSearch}
+              returnKeyType="search"
+              onSubmitEditing={handleSearch}
+            />
+            {search.length > 0 && (
+              <TouchableOpacity onPress={() => setSearch('')}>
+                <Ionicons name="close-circle" size={18} color="#9CA3AF" />
+              </TouchableOpacity>
+            )}
+          </View>
+          <AnimatedPressable style={s.searchBtn} onPress={handleSearch} haptic="success">
+            <Text style={s.searchBtnText}>Search</Text>
+          </AnimatedPressable>
         </View>
-        <TouchableOpacity style={s.searchBtn} onPress={handleSearch} activeOpacity={0.85}>
-          <Text style={s.searchBtnText}>Search</Text>
-        </TouchableOpacity>
-      </View>
+      </LinearGradient>
 
       {/* ── SPECIAL OFFERS ── */}
       <View style={s.section}>
-        <View style={s.titleWrap}>
-          <Text style={s.sectionTitle}>Special Offers</Text>
-        </View>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.offersRow}>
-          {OFFERS.map((offer) => (
-            <TouchableOpacity
-              key={offer.id}
-              style={[s.offerCard, offer.dark && s.offerCardDark]}
-              activeOpacity={0.85}
-            >
-              <Text style={s.offerEmoji}>{offer.emoji}</Text>
-              <Text style={[s.offerTitle, offer.dark && s.offerTitleDark]}>
-                {offer.title}
-              </Text>
-              <Text style={[s.offerSub, offer.dark && s.offerSubDark]}>{offer.sub}</Text>
-            </TouchableOpacity>
-          ))}
-        </ScrollView>
+        <Text style={s.sectionTitle}>Special offers</Text>
+        <OfferCarousel />
       </View>
 
       {/* ── POPULAR SERVICES GRID ── */}
       <View style={s.section}>
         <View style={s.sectionRow}>
-          <Text style={s.sectionTitle}>Popular Services</Text>
-          <TouchableOpacity onPress={() => navigation.navigate('Category')} activeOpacity={0.7}>
+          <Text style={s.sectionTitle}>Popular services</Text>
+          <AnimatedPressable onPress={() => navigation.navigate('Category')} haptic="light">
             <Text style={s.seeAll}>See all →</Text>
-          </TouchableOpacity>
+          </AnimatedPressable>
         </View>
 
         {loadingCats ? (
-          <View style={s.skeletonGrid}>
+          <ScrollView 
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            style={s.carouselBleed}
+            contentContainerStyle={s.carouselContent}
+          >
             {[1, 2, 3, 4, 5, 6].map((i) => (
-              <View key={i} style={s.skeletonTile} />
+              <ShimmerSkeleton key={i} style={s.catTile} />
             ))}
-          </View>
+          </ScrollView>
         ) : (
-          <View style={s.catGrid}>
-            {(filteredCats.length ? filteredCats : categories).slice(0, 6).map((item) => (
+          <Animated.FlatList 
+            data={filteredCats.length ? filteredCats : categories}
+            keyExtractor={(item) => String(item)}
+            horizontal 
+            showsHorizontalScrollIndicator={false}
+            style={s.carouselBleed}
+            contentContainerStyle={s.carouselContent}
+            onScroll={Animated.event(
+              [{ nativeEvent: { contentOffset: { x: catScrollX } } }],
+              { useNativeDriver: true }
+            )}
+            scrollEventThrottle={16}
+            renderItem={({ item, index }) => (
               <CategoryTile
-                key={String(item)}
                 item={item}
+                index={index}
+                scrollX={catScrollX}
                 onPress={() => navigation.navigate('ServiceList', { category: item })}
               />
-            ))}
-          </View>
+            )}
+          />
         )}
       </View>
 
-      {/* ── UPCOMING BOOKINGS ── */}
+      {/* ── YOUR BOOKINGS ── */}
       {(recentBookings.length > 0 || loadingBookings) && (
         <View style={s.section}>
           <View style={s.sectionRow}>
-            <Text style={s.sectionTitle}>Your Bookings</Text>
-            <TouchableOpacity onPress={() => navigation.navigate('BookingHistory')} activeOpacity={0.7}>
+            <Text style={s.sectionTitle}>Your bookings</Text>
+            <AnimatedPressable onPress={() => navigation.navigate('BookingHistory')} haptic="light">
               <Text style={s.seeAll}>View all →</Text>
-            </TouchableOpacity>
+            </AnimatedPressable>
           </View>
 
           {loadingBookings ? (
             <View style={s.skeletonList}>
-              {[1, 2].map((i) => <View key={i} style={s.skeletonCard} />)}
+              {[1, 2].map((i) => <ShimmerSkeleton key={i} style={s.skeletonCard} />)}
             </View>
           ) : (
             <View style={s.bookingsList}>
@@ -307,17 +434,18 @@ export default function HomeScreen({ navigation }) {
       <View style={s.section}>
         <View style={s.instantCard}>
           <View style={s.instantLeft}>
-            <Text style={s.instantLabel}>Need help right now?</Text>
-            <Text style={s.instantTitle}>Instant Booking</Text>
+            <Text style={s.instantLabel}>NEED HELP RIGHT NOW?</Text>
+            <Text style={s.instantTitle}>Instant booking</Text>
             <Text style={s.instantSub}>Providers available within 2 hours</Text>
           </View>
-          <TouchableOpacity
+          <AnimatedPressable
             style={s.instantBtn}
             onPress={() => navigation.navigate('Category')}
-            activeOpacity={0.85}
+            scaleTo={0.95}
+            haptic="medium"
           >
-            <Text style={s.instantBtnText}>Book Now</Text>
-          </TouchableOpacity>
+            <Text style={s.instantBtnText}>Book now</Text>
+          </AnimatedPressable>
         </View>
       </View>
 
@@ -328,79 +456,71 @@ export default function HomeScreen({ navigation }) {
 
 // ─── Styles ───────────────────────────────────────────────────────────────────
 const s = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#F9FAFB' },
+  root: { flex: 1, backgroundColor: BG },
   scroll: { paddingBottom: 32 },
 
   // Hero
   hero: {
-    backgroundColor: '#FFFFFF',
     paddingHorizontal: 24,
     paddingTop: 20,
-    paddingBottom: 20,
+    paddingBottom: 28,
+    borderBottomLeftRadius: 24,
+    borderBottomRightRadius: 24,
   },
-  heroTextWrap: {},
   greeting: {
-    fontSize: 26,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: -0.5,
-    lineHeight: 32,
+    fontSize: 24,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    letterSpacing: -0.3,
+    lineHeight: 30,
   },
   heroSub: {
-    fontSize: 15,
-    color: '#6B7280',
-    fontWeight: '600',
+    fontSize: 14,
+    color: 'rgba(255,255,255,0.7)',
+    fontWeight: '500',
     marginTop: 4,
+    marginBottom: 20,
   },
 
-  // Search
+  // Search (inside hero)
   searchWrap: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#FFFFFF',
-    borderBottomWidth: 1,
-    borderBottomColor: '#F3F4F6',
   },
   searchBar: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
-    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    gap: 8,
   },
-  searchIcon: { fontSize: 16, opacity: 0.7 },
   searchInput: {
     flex: 1,
-    fontSize: 15,
-    color: '#000000',
-    fontWeight: '600',
+    fontSize: 14,
+    color: '#1F2937',
+    fontWeight: '500',
     padding: 0,
   },
-  searchClear: { fontSize: 14, color: '#9CA3AF', fontWeight: '800', paddingHorizontal: 4 },
   searchBtn: {
-    backgroundColor: AMBER,
-    borderRadius: 10,
-    paddingHorizontal: 18,
+    backgroundColor: ORANGE,
+    borderRadius: 12,
+    paddingHorizontal: 20,
     paddingVertical: 14,
-    shadowColor: AMBER,
+    shadowColor: ORANGE,
     shadowOpacity: 0.3,
     shadowRadius: 8,
     elevation: 5,
   },
-  searchBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 14 },
+  searchBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
 
   // Section
   section: {
     paddingHorizontal: 20,
-    paddingTop: 28,
+    paddingTop: 24,
   },
-  titleWrap: { marginBottom: 16 },
   sectionRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -408,160 +528,203 @@ const s = StyleSheet.create({
     marginBottom: 16,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: '900',
-    color: '#000000',
-    letterSpacing: -0.3,
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#1F2937',
+    letterSpacing: -0.2,
+    marginBottom: 4,
   },
   seeAll: {
     fontSize: 14,
-    color: AMBER,
-    fontWeight: '800',
+    color: ORANGE,
+    fontWeight: '700',
   },
 
   // Offers
-  offersRow: { gap: 12, paddingRight: 4 },
+  offersRow: { gap: 12, paddingRight: 4, paddingTop: 8 },
   offerCard: {
-    width: 160,
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
     padding: 18,
-    gap: 6,
-    borderWidth: 1.5,
+    gap: 8,
+    borderWidth: 1,
     borderColor: '#E5E7EB',
+    shadowColor: '#000',
+    shadowOpacity: 0.04,
+    shadowRadius: 8,
+    elevation: 2,
+    marginTop: 8,
+  },
+  offerCardDark: {
+    backgroundColor: PURPLE,
+    borderColor: PURPLE,
+    shadowColor: PURPLE,
+    shadowOpacity: 0.25,
+    elevation: 6,
+  },
+  offerBadge: {
+    alignSelf: 'flex-start',
+    backgroundColor: ORANGE,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    marginBottom: 4,
+  },
+  offerBadgeText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  offerIconWrap: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
+    backgroundColor: PURPLE_LIGHT,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 4,
+  },
+  offerTitle: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: '#1F2937',
+    lineHeight: 22,
+    letterSpacing: -0.2,
+  },
+  offerTitleDark: { color: '#FFFFFF' },
+  offerSub: { fontSize: 12, color: '#6B7280', fontWeight: '600' },
+  offerSubDark: { color: 'rgba(255,255,255,0.7)' },
+
+  // Carousel dots
+  dotsContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginTop: 16,
+    gap: 6,
+  },
+  dot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#D1D5DB',
+  },
+  dotActive: {
+    width: 20,
+    backgroundColor: ORANGE,
+  },
+
+  // Category Grid
+  // Carousel specific
+  carouselBleed: {
+    marginHorizontal: -20,
+  },
+  carouselContent: {
+    paddingHorizontal: 20,
+    paddingBottom: 4,
+    gap: 12,
+  },
+  catTile: {
+    width: 140,
+    height: 180,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    justifyContent: 'flex-end',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     shadowColor: '#000',
     shadowOpacity: 0.05,
     shadowRadius: 8,
     elevation: 2,
   },
-  offerCardDark: {
-    backgroundColor: AMBER,
-    borderColor: AMBER,
-    shadowColor: AMBER,
-    shadowOpacity: 0.3,
-    elevation: 6,
+  catImageFull: {
+    width: '150%',
+    height: '100%',
+    position: 'absolute',
+    left: '-25%',
   },
-  offerEmoji: { fontSize: 28 },
-  offerTitle: {
+  catGradient: {
+    position: 'absolute',
+    bottom: 0, left: 0, right: 0,
+    height: '60%',
+  },
+  catLabelFull: {
     fontSize: 16,
-    fontWeight: '900',
-    color: '#000000',
-    lineHeight: 22,
-    letterSpacing: -0.3,
-  },
-  offerTitleDark: { color: '#FFFFFF' },
-  offerSub: { fontSize: 12, color: '#6B7280', fontWeight: '700' },
-  offerSubDark: { color: 'rgba(255,255,255,0.8)' },
-
-  // Category Grid
-  catGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    gap: 12,
-  },
-  catTile: {
-    width: '30%',
-    aspectRatio: 0.9,
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    alignItems: 'center',
-    justifyContent: 'center',
-    padding: 12,
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
-    shadowColor: '#000',
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 1,
-    flexGrow: 1,
-  },
-  catIconWrap: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    backgroundColor: AMBER_SOFT,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: 10,
-  },
-  catIcon: { fontSize: 26 },
-  catLabel: {
-    fontSize: 13,
     fontWeight: '800',
-    color: '#111827',
-    textAlign: 'center',
-    textTransform: 'capitalize',
-    lineHeight: 17,
+    color: '#FFFFFF',
+    paddingHorizontal: 14,
+    paddingBottom: 16,
+    lineHeight: 20,
+    textShadowColor: 'rgba(0,0,0,0.5)',
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 4,
   },
 
   // Skeleton loading
   skeletonGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 12 },
   skeletonTile: {
     width: '30%',
-    aspectRatio: 0.9,
-    backgroundColor: '#F3F4F6',
+    aspectRatio: 0.95,
+    backgroundColor: '#EDE9F7',
     borderRadius: 14,
     flexGrow: 1,
   },
   skeletonList: { gap: 12 },
-  skeletonCard: { height: 80, borderRadius: 12, backgroundColor: '#F3F4F6' },
+  skeletonCard: { height: 72, borderRadius: 12, backgroundColor: '#EDE9F7' },
 
   // Bookings
-  bookingsList: { gap: 12 },
+  bookingsList: { gap: 10 },
   bookingCard: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
+    borderRadius: 14,
+    paddingHorizontal: 16,
+    paddingVertical: 14,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    borderWidth: 1.5,
-    borderColor: '#E5E7EB',
+    borderWidth: 1,
+    borderColor: '#E8E4EF',
     shadowColor: '#000',
-    shadowOpacity: 0.04,
+    shadowOpacity: 0.03,
     shadowRadius: 6,
     elevation: 1,
   },
   bookingCardLeft: { flex: 1, paddingRight: 12 },
-  bookingServiceName: { fontSize: 16, fontWeight: '900', color: '#000000', marginBottom: 4 },
-  bookingProvider: { fontSize: 13, color: '#6B7280', fontWeight: '600', marginBottom: 4 },
-  bookingDate: { fontSize: 13, color: '#9CA3AF', fontWeight: '700' },
+  bookingServiceName: { fontSize: 15, fontWeight: '800', color: '#1F2937', marginBottom: 4 },
+  bookingMeta: { fontSize: 12, color: '#9CA3AF', fontWeight: '600' },
   bookingBadge: {
     paddingHorizontal: 12,
-    paddingVertical: 6,
+    paddingVertical: 5,
     borderRadius: 8,
-    alignSelf: 'flex-start',
   },
-  bookingBadgeText: { fontSize: 12, fontWeight: '900' },
+  bookingBadgeText: { fontSize: 12, fontWeight: '800' },
 
   // Instant booking CTA
   instantCard: {
-    backgroundColor: '#1F2937',
+    backgroundColor: '#FFF5EB',
     borderRadius: 16,
     padding: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     gap: 16,
-    shadowColor: '#000',
-    shadowOpacity: 0.15,
-    shadowRadius: 12,
-    elevation: 6,
+    borderWidth: 1,
+    borderColor: '#FDDCB5',
   },
-  instantLeft: { flex: 1, gap: 4 },
-  instantLabel: { fontSize: 12, color: AMBER, fontWeight: '900', textTransform: 'uppercase', letterSpacing: 1 },
-  instantTitle: { fontSize: 22, fontWeight: '900', color: '#FFFFFF', letterSpacing: -0.5 },
-  instantSub: { fontSize: 13, color: '#9CA3AF', fontWeight: '600' },
+  instantLeft: { flex: 1, gap: 2 },
+  instantLabel: { fontSize: 11, color: '#92400E', fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.8 },
+  instantTitle: { fontSize: 20, fontWeight: '800', color: '#1F2937', letterSpacing: -0.3 },
+  instantSub: { fontSize: 12, color: ORANGE, fontWeight: '600', marginTop: 2 },
   instantBtn: {
-    backgroundColor: AMBER,
+    backgroundColor: ORANGE,
     borderRadius: 12,
-    paddingHorizontal: 18,
+    paddingHorizontal: 20,
     paddingVertical: 14,
-    shadowColor: AMBER,
-    shadowOpacity: 0.4,
-    shadowRadius: 10,
-    elevation: 6,
-    alignSelf: 'center',
+    shadowColor: ORANGE,
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 5,
   },
-  instantBtnText: { color: '#FFFFFF', fontWeight: '900', fontSize: 14 },
+  instantBtnText: { color: '#FFFFFF', fontWeight: '800', fontSize: 14 },
 });
