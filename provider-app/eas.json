@@ -17,7 +17,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EAS_BUILD_NO_EXPO_GO_WARNING": "true"
+        "EAS_BUILD_NO_EXPO_GO_WARNING": "true",
+        "MAPBOX_DOWNLOADS_TOKEN": "YOUR_MAPBOX_SECRET_TOKEN_HERE"
       }
     },
     "production": {
@@ -25,7 +26,8 @@
         "buildType": "apk"
       },
       "env": {
-        "EAS_BUILD_NO_EXPO_GO_WARNING": "true"
+        "EAS_BUILD_NO_EXPO_GO_WARNING": "true",
+        "MAPBOX_DOWNLOADS_TOKEN": "YOUR_MAPBOX_SECRET_TOKEN_HERE"
       }
     }
   },

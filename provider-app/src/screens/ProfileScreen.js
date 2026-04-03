@@ -4,7 +4,6 @@ import {
   StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, Image
 } from 'react-native';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import Mapbox from '@rnmapbox/maps';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -279,37 +278,14 @@ export default function ProfileScreen() {
           <View style={s.card}>
             <Text style={s.cardTitle}>Service Area</Text>
             
-            {profile.locationCoordinates && profile.locationCoordinates.length === 2 ? (
-              <View style={s.mapPreviewContainer}>
-                <Mapbox.MapView
-                  style={s.mapPreview}
-                  scrollEnabled={false}
-                  zoomEnabled={false}
-                  pitchEnabled={false}
-                  rotateEnabled={false}
-                  logoEnabled={false}
-                  attributionEnabled={false}
-                >
-                  <Mapbox.Camera
-                    defaultSettings={{
-                      centerCoordinate: profile.locationCoordinates,
-                      zoomLevel: 13,
-                    }}
-                  />
-                  <Mapbox.PointAnnotation
-                    id="provider-loc"
-                    coordinate={profile.locationCoordinates}
-                  >
-                    <View style={s.minimapPin}>
-                      <Text style={s.minimapPinIcon}>📍</Text>
-                    </View>
-                  </Mapbox.PointAnnotation>
-                </Mapbox.MapView>
-              </View>
-            ) : null}
-
             {profile.locationText && (
               <Text style={s.cardVal}>📍 {profile.locationText}</Text>
+            )}
+
+            {profile.locationCoordinates && profile.locationCoordinates.length === 2 && (
+              <Text style={s.coordsText}>
+                Coordinates: {profile.locationCoordinates[0].toFixed(4)}, {profile.locationCoordinates[1].toFixed(4)}
+              </Text>
             )}
 
             <TouchableOpacity 
@@ -426,17 +402,7 @@ const s = StyleSheet.create({
   skillText: { fontSize: 13, color: TEAL, fontWeight: '700', textTransform: 'capitalize' },
 
   // Map & Location
-  mapPreviewContainer: {
-    height: 120,
-    borderRadius: 10,
-    overflow: 'hidden',
-    marginTop: 8,
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
-  },
-  mapPreview: { flex: 1 },
-  minimapPin: { alignItems: 'center', justifyContent: 'center' },
-  minimapPinIcon: { fontSize: 24, textShadowColor: '#000', textShadowRadius: 2 },
+  coordsText: { fontSize: 12, color: '#94a3b8', marginTop: 4, fontFamily: 'monospace' },
   mapBtn: {
     flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
     backgroundColor: '#F8FAFC', borderRadius: 10,

@@ -4,11 +4,8 @@ import {
   TouchableOpacity, View, ActivityIndicator, Pressable, Animated, Linking
 } from 'react-native';
 import * as Location from 'expo-location';
-import Mapbox from '@rnmapbox/maps';
 import { api } from '../api/api';
 
-const MAPBOX_TOKEN = "pk.eyJ1IjoiYmliZWszNSIsImEiOiJjbW5kYXE3OG4xN2pwMm9yNmRxYTQ5bXFyIn0.KKLzyHx3hrAJRPtfo5dqsw";
-Mapbox.setAccessToken(MAPBOX_TOKEN);
 
 // ─── Status configuration ─────────────────────────────────────────────────────
 const STATUS_STEPS = ['Pending', 'Accepted', 'Active', 'Completed', 'Paid'];
@@ -365,59 +362,6 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
           <SectionCard title="Service Location">
             {booking.serviceLocation.coordinates && booking.serviceLocation.coordinates.length === 2 && (
               <View style={styles.mapPreviewContainer}>
-                <Mapbox.MapView
-                  style={styles.mapPreview}
-                  scrollEnabled={false}
-                  zoomEnabled={false}
-                  pitchEnabled={false}
-                  rotateEnabled={false}
-                  logoEnabled={false}
-                  attributionEnabled={false}
-                >
-                  <Mapbox.Camera
-                    defaultSettings={{
-                      centerCoordinate: booking.serviceLocation.coordinates,
-                      zoomLevel: 14,
-                    }}
-                    bounds={mapBounds ? {
-                      ne: mapBounds.ne,
-                      sw: mapBounds.sw,
-                      paddingLeft: 40, paddingRight: 40, paddingTop: 40, paddingBottom: 40
-                    } : undefined}
-                    animationDuration={1500}
-                  />
-
-                  {providerLoc && (
-                    <Mapbox.PointAnnotation id="provider-loc" coordinate={providerLoc}>
-                      <View style={styles.provDot}>
-                        <View style={styles.provDotInner} />
-                      </View>
-                    </Mapbox.PointAnnotation>
-                  )}
-
-                  {routeGeoJSON && (
-                    <Mapbox.ShapeSource id="routeSource" shape={routeGeoJSON}>
-                      <Mapbox.LineLayer
-                        id="routeFill"
-                        style={{
-                          lineColor: '#0d9488',
-                          lineWidth: 5,
-                          lineCap: 'round',
-                          lineJoin: 'round',
-                        }}
-                      />
-                    </Mapbox.ShapeSource>
-                  )}
-
-                  <Mapbox.PointAnnotation
-                    id="customer-loc"
-                    coordinate={booking.serviceLocation.coordinates}
-                  >
-                    <View style={styles.minimapPin}>
-                      <Text style={styles.minimapPinIcon}>📍</Text>
-                    </View>
-                  </Mapbox.PointAnnotation>
-                </Mapbox.MapView>
               </View>
             )}
 
