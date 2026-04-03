@@ -1,4 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
+import Tilt from 'react-parallax-tilt';
+import { motion, useMotionValue, useSpring } from 'framer-motion';
 import './App.css';
 
 const DownloadIcon = () => (
@@ -52,7 +54,56 @@ const TrendingUpIcon = () => (
   </svg>
 );
 
+// Framer Motion Variants
+const fadeUp = {
+  hidden: { opacity: 0, y: 40 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } }
+};
+
+const staggerContainer = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.15
+    }
+  }
+};
+
 export default function App() {
+  const [mousePosition, setMousePosition] = useState({ x: -100, y: -100 });
+  const [isHovered, setIsHovered] = useState(false);
+
+  const cursorX = useMotionValue(-100);
+  const cursorY = useMotionValue(-100);
+  
+  const springConfig = { damping: 25, stiffness: 400, mass: 0.5 };
+  const cursorXSpring = useSpring(cursorX, springConfig);
+  const cursorYSpring = useSpring(cursorY, springConfig);
+
+  useEffect(() => {
+    const handleMouseMove = (e) => {
+      setMousePosition({ x: e.clientX, y: e.clientY });
+      cursorX.set(e.clientX - 16);
+      cursorY.set(e.clientY - 16);
+    };
+
+    const handleMouseOver = (e) => {
+      if (e.target.closest('a, button, .tilt-wrapper, .step-card, .stat-item')) {
+        setIsHovered(true);
+      } else {
+        setIsHovered(false);
+      }
+    };
+
+    window.addEventListener("mousemove", handleMouseMove);
+    window.addEventListener("mouseover", handleMouseOver);
+    return () => {
+      window.removeEventListener("mousemove", handleMouseMove);
+      window.removeEventListener("mouseover", handleMouseOver);
+    };
+  }, [cursorX, cursorY]);
+
   const handleDownload = (type) => {
     if (type === 'client') {
       window.open('https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9', '_blank');
@@ -62,7 +113,36 @@ export default function App() {
   };
 
   return (
-    <div className="landing-container">
+    <div 
+      className="landing-container" 
+      style={{
+        '--mouse-x': `${mousePosition.x}px`,
+        '--mouse-y': `${mousePosition.y}px`
+      }}
+    >
+      <div className="mouse-spotlight" />
+
+      <motion.div
+        className="custom-cursor-ring"
+        style={{
+          x: cursorXSpring,
+          y: cursorYSpring,
+        }}
+        animate={{
+          scale: isHovered ? 1.6 : 1,
+          backgroundColor: isHovered ? "rgba(255, 179, 71, 0.1)" : "transparent",
+        }}
+        transition={{ duration: 0.2 }}
+      />
+      <div 
+        className="custom-cursor-dot" 
+        style={{
+          transform: `translate(${mousePosition.x - 4}px, ${mousePosition.y - 4}px)`,
+          opacity: isHovered ? 0 : 1,
+          transition: "opacity 0.2s ease"
+        }}
+      />
+
       {/* Navbar */}
       <nav className="navbar" id="top">
         <div className="logo">QuickSphere</div>
@@ -81,139 +161,200 @@ export default function App() {
         <div className="hero-orb hero-orb-2" />
         <div className="hero-orb hero-orb-3" />
 
-        <div className="hero-content">
-          <div className="hero-badge">
+        <motion.div 
+          className="hero-content"
+          initial="hidden"
+          animate="visible"
+          variants={staggerContainer}
+        >
+          <motion.div variants={fadeUp} className="hero-badge">
             <span className="dot" />
             Now Available on Android
-          </div>
+          </motion.div>
 
-          <h1>
+          <motion.h1 variants={fadeUp}>
             Connect.<br />
             <span className="gradient-teal">Serve.</span>{' '}
             <span className="gradient-amber">Thrive.</span>
-          </h1>
+          </motion.h1>
 
-          <p className="hero-subtitle">
+          <motion.p variants={fadeUp} className="hero-subtitle">
             The premier platform bridging the gap between exceptional service providers and clients seeking excellence. Secure, fast, and remarkably easy to use.
-          </p>
+          </motion.p>
 
           {/* Download Action Cards */}
-          <div className="download-section" id="download">
-            <div className="download-card client">
-              <div className="card-icon-wrapper">
-                <UserIcon />
+          <motion.div variants={fadeUp} className="download-section" id="download">
+            <Tilt tiltMaxAngleX={10} tiltMaxAngleY={10} perspective={1000} scale={1.03} transitionSpeed={2000} glareEnable={true} glareMaxOpacity={0.2} glareColor="#FFB347" glarePosition="all" className="tilt-wrapper">
+              <div className="download-card client">
+                <div className="card-icon-wrapper">
+                  <UserIcon />
+                </div>
+                <h3>For Clients</h3>
+                <p>Find trusted local experts, book services instantly, and manage everything from one beautifully designed app.</p>
+                <button className="download-btn client-btn" onClick={() => handleDownload('client')}>
+                  <DownloadIcon />
+                  Download Client APK
+                </button>
               </div>
-              <h3>For Clients</h3>
-              <p>Find trusted local experts, book services instantly, and manage everything from one beautifully designed app.</p>
-              <button className="download-btn client-btn" onClick={() => handleDownload('client')}>
-                <DownloadIcon />
-                Download Client APK
-              </button>
-            </div>
+            </Tilt>
 
-            <div className="download-card provider">
-              <div className="card-icon-wrapper">
-                <BriefcaseIcon />
+            <Tilt tiltMaxAngleX={10} tiltMaxAngleY={10} perspective={1000} scale={1.03} transitionSpeed={2000} glareEnable={true} glareMaxOpacity={0.2} glareColor="#00B4DB" glarePosition="all" className="tilt-wrapper">
+              <div className="download-card provider">
+                <div className="card-icon-wrapper">
+                  <BriefcaseIcon />
+                </div>
+                <h3>For Providers</h3>
+                <p>Grow your business, manage your bookings, and get paid securely. Your professional toolkit in your pocket.</p>
+                <button className="download-btn provider-btn" onClick={() => handleDownload('provider')}>
+                  <DownloadIcon />
+                  Download Provider APK
+                </button>
               </div>
-              <h3>For Providers</h3>
-              <p>Grow your business, manage your bookings, and get paid securely. Your professional toolkit in your pocket.</p>
-              <button className="download-btn provider-btn" onClick={() => handleDownload('provider')}>
-                <DownloadIcon />
-                Download Provider APK
-              </button>
-            </div>
-          </div>
-        </div>
+            </Tilt>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* Stats Bar */}
-      <section className="stats-bar">
-        <div className="stat-item">
+      <motion.section 
+        className="stats-bar"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: "-100px" }}
+        variants={staggerContainer}
+      >
+        <motion.div variants={fadeUp} className="stat-item">
           <div className="stat-number">500+</div>
           <div className="stat-label">Active Users</div>
-        </div>
-        <div className="stat-item">
+        </motion.div>
+        <motion.div variants={fadeUp} className="stat-item">
           <div className="stat-number">200+</div>
           <div className="stat-label">Verified Providers</div>
-        </div>
-        <div className="stat-item">
+        </motion.div>
+        <motion.div variants={fadeUp} className="stat-item">
           <div className="stat-number">1K+</div>
           <div className="stat-label">Services Completed</div>
-        </div>
-        <div className="stat-item">
+        </motion.div>
+        <motion.div variants={fadeUp} className="stat-item">
           <div className="stat-number">4.8</div>
           <div className="stat-label">User Rating</div>
-        </div>
-      </section>
+        </motion.div>
+      </motion.section>
 
       {/* Features Section */}
       <section className="features-container" id="features">
-        <div className="section-header">
+        <motion.div 
+          className="section-header"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={fadeUp}
+        >
           <span className="section-tag">Features</span>
           <h2 className="section-title">Why Choose QuickSphere?</h2>
           <p className="section-subtitle">
             Built with cutting-edge technology and a passion for great design.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="features-grid">
-          <div className="feature-box">
-            <div className="feature-icon amber"><ShieldIcon /></div>
-            <h4>Secure & Verified</h4>
-            <p>All our providers undergo a strict verification process. Enjoy peace of mind knowing your services are handled by trusted professionals.</p>
-          </div>
+        <motion.div 
+          className="features-grid"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={staggerContainer}
+        >
+          <motion.div variants={fadeUp} className="tilt-wrapper">
+            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+              <div className="feature-box">
+                <div className="feature-icon amber"><ShieldIcon /></div>
+                <h4>Secure & Verified</h4>
+                <p>All our providers undergo a strict verification process. Enjoy peace of mind knowing your services are handled by trusted professionals.</p>
+              </div>
+            </Tilt>
+          </motion.div>
 
-          <div className="feature-box">
-            <div className="feature-icon teal"><BoltIcon /></div>
-            <h4>Lightning Fast</h4>
-            <p>Book a service in seconds. Our real-time infrastructure ensures immediate connections between clients and providers.</p>
-          </div>
+          <motion.div variants={fadeUp} className="tilt-wrapper">
+            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+              <div className="feature-box">
+                <div className="feature-icon teal"><BoltIcon /></div>
+                <h4>Lightning Fast</h4>
+                <p>Book a service in seconds. Our real-time infrastructure ensures immediate connections between clients and providers.</p>
+              </div>
+            </Tilt>
+          </motion.div>
 
-          <div className="feature-box">
-            <div className="feature-icon purple"><DiamondIcon /></div>
-            <h4>Premium Experience</h4>
-            <p>From beautiful dark mode interfaces to seamless animations, the app feels incredibly smooth and responsive.</p>
-          </div>
+          <motion.div variants={fadeUp} className="tilt-wrapper">
+            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+              <div className="feature-box">
+                <div className="feature-icon purple"><DiamondIcon /></div>
+                <h4>Premium Experience</h4>
+                <p>From beautiful dark mode interfaces to seamless animations, the app feels incredibly smooth and responsive.</p>
+              </div>
+            </Tilt>
+          </motion.div>
 
-          <div className="feature-box">
-            <div className="feature-icon green"><TrendingUpIcon /></div>
-            <h4>Grow Your Business</h4>
-            <p>Build your reputation, gather 5-star reviews, and manage your income with our built-in analytics dashboard.</p>
-          </div>
-        </div>
+          <motion.div variants={fadeUp} className="tilt-wrapper">
+            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+              <div className="feature-box">
+                <div className="feature-icon green"><TrendingUpIcon /></div>
+                <h4>Grow Your Business</h4>
+                <p>Build your reputation, gather 5-star reviews, and manage your income with our built-in analytics dashboard.</p>
+              </div>
+            </Tilt>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* How It Works */}
       <section className="how-it-works" id="how-it-works">
-        <div className="section-header">
+        <motion.div 
+          className="section-header"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={fadeUp}
+        >
           <span className="section-tag">Getting Started</span>
           <h2 className="section-title">How It Works</h2>
           <p className="section-subtitle">
             Get started in three simple steps.
           </p>
-        </div>
+        </motion.div>
 
-        <div className="steps-grid">
-          <div className="step-card">
+        <motion.div 
+          className="steps-grid"
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, margin: "-100px" }}
+          variants={staggerContainer}
+        >
+          <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">01</div>
             <h4>Download the App</h4>
             <p>Choose the Client or Provider app and install it on your Android device.</p>
-          </div>
-          <div className="step-card">
+          </motion.div>
+          <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">02</div>
             <h4>Create Your Account</h4>
             <p>Sign up in seconds with your name, email, and phone number. It's completely free.</p>
-          </div>
-          <div className="step-card">
+          </motion.div>
+          <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">03</div>
             <h4>Start Connecting</h4>
             <p>Browse services, book providers, or list your skills and start getting bookings today.</p>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       </section>
 
       {/* CTA Banner */}
-      <section className="cta-banner">
+      <motion.section 
+        className="cta-banner"
+        initial="hidden"
+        whileInView="visible"
+        viewport={{ once: true, margin: "-100px" }}
+        variants={fadeUp}
+      >
         <h2>Ready to Get Started?</h2>
         <p>Download QuickSphere today and experience the future of local services.</p>
         <div className="cta-buttons">
@@ -226,7 +367,7 @@ export default function App() {
             Provider App
           </button>
         </div>
-      </section>
+      </motion.section>
 
       {/* Footer */}
       <footer className="footer">
