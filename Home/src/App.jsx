@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
-import Tilt from 'react-parallax-tilt';
-import { motion, useMotionValue, useSpring } from 'framer-motion';
-import './App.css';
+import React, { useState, useEffect } from "react";
+import Tilt from "react-parallax-tilt";
+import { motion, useMotionValue, useSpring } from "framer-motion";
+import "./App.css";
 
 const DownloadIcon = () => (
   <svg
@@ -127,7 +127,7 @@ const TrendingUpIcon = () => (
 // Framer Motion Variants
 const fadeUp = {
   hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } }
+  visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: "easeOut" } },
 };
 
 const staggerContainer = {
@@ -135,9 +135,9 @@ const staggerContainer = {
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.15
-    }
-  }
+      staggerChildren: 0.15,
+    },
+  },
 };
 
 export default function App() {
@@ -146,7 +146,7 @@ export default function App() {
 
   const cursorX = useMotionValue(-100);
   const cursorY = useMotionValue(-100);
-  
+
   const springConfig = { damping: 25, stiffness: 400, mass: 0.5 };
   const cursorXSpring = useSpring(cursorX, springConfig);
   const cursorYSpring = useSpring(cursorY, springConfig);
@@ -159,7 +159,9 @@ export default function App() {
     };
 
     const handleMouseOver = (e) => {
-      if (e.target.closest('a, button, .tilt-wrapper, .step-card, .stat-item')) {
+      if (
+        e.target.closest("a, button, .tilt-wrapper, .step-card, .stat-item")
+      ) {
         setIsHovered(true);
       } else {
         setIsHovered(false);
@@ -180,20 +182,22 @@ export default function App() {
         "https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9",
         "_blank",
       );
-    } else {
+    } else if (type === "provider") {
       window.open(
-        "https://expo.dev/accounts/bibek35/projects/quicksphere-provider/builds/1e41e1ec-c4c5-4a54-b684-8d46ad8ecdcc",
+        "https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9",
         "_blank",
       );
+    } else {
+      window.open("https://quicksphere.online", "_blank");
     }
   };
 
   return (
-    <div 
-      className="landing-container" 
+    <div
+      className="landing-container"
       style={{
-        '--mouse-x': `${mousePosition.x}px`,
-        '--mouse-y': `${mousePosition.y}px`
+        "--mouse-x": `${mousePosition.x}px`,
+        "--mouse-y": `${mousePosition.y}px`,
       }}
     >
       <div className="mouse-spotlight" />
@@ -206,16 +210,18 @@ export default function App() {
         }}
         animate={{
           scale: isHovered ? 1.6 : 1,
-          backgroundColor: isHovered ? "rgba(255, 179, 71, 0.1)" : "transparent",
+          backgroundColor: isHovered
+            ? "rgba(255, 179, 71, 0.1)"
+            : "transparent",
         }}
         transition={{ duration: 0.2 }}
       />
-      <div 
-        className="custom-cursor-dot" 
+      <div
+        className="custom-cursor-dot"
         style={{
           transform: `translate(${mousePosition.x - 4}px, ${mousePosition.y - 4}px)`,
           opacity: isHovered ? 0 : 1,
-          transition: "opacity 0.2s ease"
+          transition: "opacity 0.2s ease",
         }}
       />
 
@@ -223,10 +229,18 @@ export default function App() {
       <nav className="navbar" id="top">
         <div className="logo">QuickSphere</div>
         <div className="nav-links">
-          <a href="#about" className="nav-link">About</a>
-          <a href="#features" className="nav-link">Features</a>
-          <a href="#how-it-works" className="nav-link">How It Works</a>
-          <a href="#download" className="nav-cta">Download</a>
+          <a href="#about" className="nav-link">
+            About
+          </a>
+          <a href="#features" className="nav-link">
+            Features
+          </a>
+          <a href="#how-it-works" className="nav-link">
+            How It Works
+          </a>
+          <a href="#download" className="nav-cta">
+            Download
+          </a>
         </div>
       </nav>
 
@@ -236,7 +250,7 @@ export default function App() {
         <div className="hero-orb hero-orb-2" />
         <div className="hero-orb hero-orb-3" />
 
-        <motion.div 
+        <motion.div
           className="hero-content"
           initial="hidden"
           animate="visible"
@@ -248,39 +262,80 @@ export default function App() {
           </motion.div>
 
           <motion.h1 variants={fadeUp}>
-            Connect.<br />
-            <span className="gradient-teal">Serve.</span>{' '}
+            Connect.
+            <br />
+            <span className="gradient-teal">Serve.</span>{" "}
             <span className="gradient-amber">Thrive.</span>
           </motion.h1>
 
           <motion.p variants={fadeUp} className="hero-subtitle">
-            The premier platform bridging the gap between exceptional service providers and clients seeking excellence. Secure, fast, and remarkably easy to use.
+            The premier platform bridging the gap between exceptional service
+            providers and clients seeking excellence. Secure, fast, and
+            remarkably easy to use.
           </motion.p>
 
           {/* Download Action Cards */}
-          <motion.div variants={fadeUp} className="download-section" id="download">
-            <Tilt tiltMaxAngleX={10} tiltMaxAngleY={10} perspective={1000} scale={1.03} transitionSpeed={2000} glareEnable={true} glareMaxOpacity={0.2} glareColor="#FFB347" glarePosition="all" className="tilt-wrapper">
+          <motion.div
+            variants={fadeUp}
+            className="download-section"
+            id="download"
+          >
+            <Tilt
+              tiltMaxAngleX={10}
+              tiltMaxAngleY={10}
+              perspective={1000}
+              scale={1.03}
+              transitionSpeed={2000}
+              glareEnable={true}
+              glareMaxOpacity={0.2}
+              glareColor="#FFB347"
+              glarePosition="all"
+              className="tilt-wrapper"
+            >
               <div className="download-card client">
                 <div className="card-icon-wrapper">
                   <UserIcon />
                 </div>
                 <h3>For Clients</h3>
-                <p>Find trusted local experts, book services instantly, and manage everything from one beautifully designed app.</p>
-                <button className="download-btn client-btn" onClick={() => handleDownload('client')}>
+                <p>
+                  Find trusted local experts, book services instantly, and
+                  manage everything from one beautifully designed app.
+                </p>
+                <button
+                  className="download-btn client-btn"
+                  onClick={() => handleDownload("client")}
+                >
                   <DownloadIcon />
                   Download Client APK
                 </button>
               </div>
             </Tilt>
 
-            <Tilt tiltMaxAngleX={10} tiltMaxAngleY={10} perspective={1000} scale={1.03} transitionSpeed={2000} glareEnable={true} glareMaxOpacity={0.2} glareColor="#00B4DB" glarePosition="all" className="tilt-wrapper">
+            <Tilt
+              tiltMaxAngleX={10}
+              tiltMaxAngleY={10}
+              perspective={1000}
+              scale={1.03}
+              transitionSpeed={2000}
+              glareEnable={true}
+              glareMaxOpacity={0.2}
+              glareColor="#00B4DB"
+              glarePosition="all"
+              className="tilt-wrapper"
+            >
               <div className="download-card provider">
                 <div className="card-icon-wrapper">
                   <BriefcaseIcon />
                 </div>
                 <h3>For Providers</h3>
-                <p>Grow your business, manage your bookings, and get paid securely. Your professional toolkit in your pocket.</p>
-                <button className="download-btn provider-btn" onClick={() => handleDownload('provider')}>
+                <p>
+                  Grow your business, manage your bookings, and get paid
+                  securely. Your professional toolkit in your pocket.
+                </p>
+                <button
+                  className="download-btn provider-btn"
+                  onClick={() => handleDownload("provider")}
+                >
                   <DownloadIcon />
                   Download Provider APK
                 </button>
@@ -291,7 +346,7 @@ export default function App() {
       </section>
 
       {/* Stats Bar */}
-      <motion.section 
+      <motion.section
         className="stats-bar"
         initial="hidden"
         whileInView="visible"
@@ -318,7 +373,7 @@ export default function App() {
 
       {/* Features Section */}
       <section className="features-container" id="features">
-        <motion.div 
+        <motion.div
           className="section-header"
           initial="hidden"
           whileInView="visible"
@@ -332,7 +387,7 @@ export default function App() {
           </p>
         </motion.div>
 
-        <motion.div 
+        <motion.div
           className="features-grid"
           initial="hidden"
           whileInView="visible"
@@ -340,41 +395,98 @@ export default function App() {
           variants={staggerContainer}
         >
           <motion.div variants={fadeUp} className="tilt-wrapper">
-            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+            <Tilt
+              tiltMaxAngleX={8}
+              tiltMaxAngleY={8}
+              perspective={1000}
+              scale={1.02}
+              transitionSpeed={2000}
+              style={{ width: "100%" }}
+              glareEnable={true}
+              glareMaxOpacity={0.15}
+            >
               <div className="feature-box">
-                <div className="feature-icon amber"><ShieldIcon /></div>
+                <div className="feature-icon amber">
+                  <ShieldIcon />
+                </div>
                 <h4>Secure & Verified</h4>
-                <p>All our providers undergo a strict verification process. Enjoy peace of mind knowing your services are handled by trusted professionals.</p>
+                <p>
+                  All our providers undergo a strict verification process. Enjoy
+                  peace of mind knowing your services are handled by trusted
+                  professionals.
+                </p>
               </div>
             </Tilt>
           </motion.div>
 
           <motion.div variants={fadeUp} className="tilt-wrapper">
-            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+            <Tilt
+              tiltMaxAngleX={8}
+              tiltMaxAngleY={8}
+              perspective={1000}
+              scale={1.02}
+              transitionSpeed={2000}
+              style={{ width: "100%" }}
+              glareEnable={true}
+              glareMaxOpacity={0.15}
+            >
               <div className="feature-box">
-                <div className="feature-icon teal"><BoltIcon /></div>
+                <div className="feature-icon teal">
+                  <BoltIcon />
+                </div>
                 <h4>Lightning Fast</h4>
-                <p>Book a service in seconds. Our real-time infrastructure ensures immediate connections between clients and providers.</p>
+                <p>
+                  Book a service in seconds. Our real-time infrastructure
+                  ensures immediate connections between clients and providers.
+                </p>
               </div>
             </Tilt>
           </motion.div>
 
           <motion.div variants={fadeUp} className="tilt-wrapper">
-            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+            <Tilt
+              tiltMaxAngleX={8}
+              tiltMaxAngleY={8}
+              perspective={1000}
+              scale={1.02}
+              transitionSpeed={2000}
+              style={{ width: "100%" }}
+              glareEnable={true}
+              glareMaxOpacity={0.15}
+            >
               <div className="feature-box">
-                <div className="feature-icon purple"><DiamondIcon /></div>
+                <div className="feature-icon purple">
+                  <DiamondIcon />
+                </div>
                 <h4>Premium Experience</h4>
-                <p>From beautiful dark mode interfaces to seamless animations, the app feels incredibly smooth and responsive.</p>
+                <p>
+                  From beautiful dark mode interfaces to seamless animations,
+                  the app feels incredibly smooth and responsive.
+                </p>
               </div>
             </Tilt>
           </motion.div>
 
           <motion.div variants={fadeUp} className="tilt-wrapper">
-            <Tilt tiltMaxAngleX={8} tiltMaxAngleY={8} perspective={1000} scale={1.02} transitionSpeed={2000} style={{width: '100%'}} glareEnable={true} glareMaxOpacity={0.15}>
+            <Tilt
+              tiltMaxAngleX={8}
+              tiltMaxAngleY={8}
+              perspective={1000}
+              scale={1.02}
+              transitionSpeed={2000}
+              style={{ width: "100%" }}
+              glareEnable={true}
+              glareMaxOpacity={0.15}
+            >
               <div className="feature-box">
-                <div className="feature-icon green"><TrendingUpIcon /></div>
+                <div className="feature-icon green">
+                  <TrendingUpIcon />
+                </div>
                 <h4>Grow Your Business</h4>
-                <p>Build your reputation, gather 5-star reviews, and manage your income with our built-in analytics dashboard.</p>
+                <p>
+                  Build your reputation, gather 5-star reviews, and manage your
+                  income with our built-in analytics dashboard.
+                </p>
               </div>
             </Tilt>
           </motion.div>
@@ -383,7 +495,7 @@ export default function App() {
 
       {/* How It Works */}
       <section className="how-it-works" id="how-it-works">
-        <motion.div 
+        <motion.div
           className="section-header"
           initial="hidden"
           whileInView="visible"
@@ -392,12 +504,10 @@ export default function App() {
         >
           <span className="section-tag">Getting Started</span>
           <h2 className="section-title">How It Works</h2>
-          <p className="section-subtitle">
-            Get started in three simple steps.
-          </p>
+          <p className="section-subtitle">Get started in three simple steps.</p>
         </motion.div>
 
-        <motion.div 
+        <motion.div
           className="steps-grid"
           initial="hidden"
           whileInView="visible"
@@ -407,23 +517,32 @@ export default function App() {
           <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">01</div>
             <h4>Download the App</h4>
-            <p>Choose the Client or Provider app and install it on your Android device.</p>
+            <p>
+              Choose the Client or Provider app and install it on your Android
+              device.
+            </p>
           </motion.div>
           <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">02</div>
             <h4>Create Your Account</h4>
-            <p>Sign up in seconds with your name, email, and phone number. It's completely free.</p>
+            <p>
+              Sign up in seconds with your name, email, and phone number. It's
+              completely free.
+            </p>
           </motion.div>
           <motion.div variants={fadeUp} className="step-card">
             <div className="step-number">03</div>
             <h4>Start Connecting</h4>
-            <p>Browse services, book providers, or list your skills and start getting bookings today.</p>
+            <p>
+              Browse services, book providers, or list your skills and start
+              getting bookings today.
+            </p>
           </motion.div>
         </motion.div>
       </section>
 
       {/* CTA Banner */}
-      <motion.section 
+      <motion.section
         className="cta-banner"
         initial="hidden"
         whileInView="visible"
@@ -461,9 +580,15 @@ export default function App() {
             &copy; {new Date().getFullYear()} QuickSphere. All rights reserved.
           </p>
           <div className="footer-links">
-            <a href="#about" className="footer-link">About</a>
-            <a href="#features" className="footer-link">Features</a>
-            <a href="#download" className="footer-link">Download</a>
+            <a href="#about" className="footer-link">
+              About
+            </a>
+            <a href="#features" className="footer-link">
+              Features
+            </a>
+            <a href="#download" className="footer-link">
+              Download
+            </a>
           </div>
         </div>
       </footer>
