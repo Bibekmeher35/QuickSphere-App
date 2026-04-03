@@ -35,7 +35,6 @@
       "bundler": "metro"
     },
     "plugins": [
-      "@rnmapbox/maps",
       [
         "expo-location",
         {
