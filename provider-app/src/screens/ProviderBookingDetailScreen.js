@@ -1,9 +1,14 @@
 import React, { useEffect, useState, useCallback, useRef } from 'react';
 import {
   Alert, Modal, ScrollView, StyleSheet, Text,
-  TouchableOpacity, View, ActivityIndicator, Pressable, Animated,
+  TouchableOpacity, View, ActivityIndicator, Pressable, Animated, Linking
 } from 'react-native';
+import * as Location from 'expo-location';
+import Mapbox from '@rnmapbox/maps';
 import { api } from '../api/api';
+
+const MAPBOX_TOKEN = "pk.eyJ1IjoiYmliZWszNSIsImEiOiJjbW5kYXE3OG4xN2pwMm9yNmRxYTQ5bXFyIn0.KKLzyHx3hrAJRPtfo5dqsw";
+Mapbox.setAccessToken(MAPBOX_TOKEN);
 
 // ─── Status configuration ─────────────────────────────────────────────────────
 const STATUS_STEPS = ['Pending', 'Accepted', 'Active', 'Completed', 'Paid'];
@@ -170,11 +175,17 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
   const toastKey = useRef(0);
 
   // ── Confirm dialog state ──────────────────────────────────────────────────
+  // ── Confirm dialog state ──────────────────────────────────────────────────
   const [confirmVisible, setConfirmVisible] = useState(false);
   const [confirmConfig, setConfirmConfig] = useState(null); // { message, action }
 
+  // Map Routing State
+  const [routeGeoJSON, setRouteGeoJSON] = useState(null);
+  const [providerLoc, setProviderLoc] = useState(null);
+  const [mapBounds, setMapBounds] = useState(null);
+
   // ── Load single booking via dedicated endpoint ────────────────────────────
-  const load = useCallback(async () => {
+  const loadBooking = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
@@ -188,7 +199,52 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
     }
   }, [bookingId]);
 
-  useEffect(() => { load(); }, [load]);
+  // Handle route fetching when booking is loaded and is accepted/active
+  useEffect(() => {
+    if (!booking?.serviceLocation?.coordinates || booking.serviceLocation.coordinates.length !== 2) return;
+    const st = booking.status;
+    if (st === 'Pending') return; // Don't fetch location before acceptance
+
+    let mounted = true;
+    (async () => {
+      try {
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== 'granted') return;
+        
+        const loc = await Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced });
+        if (!mounted) return;
+        
+        const provCoords = [loc.coords.longitude, loc.coords.latitude];
+        setProviderLoc(provCoords);
+
+        const custCoords = booking.serviceLocation.coordinates;
+        
+        // Calculate bounding box so both pins fit
+        const minLng = Math.min(provCoords[0], custCoords[0]);
+        const maxLng = Math.max(provCoords[0], custCoords[0]);
+        const minLat = Math.min(provCoords[1], custCoords[1]);
+        const maxLat = Math.max(provCoords[1], custCoords[1]);
+        setMapBounds({
+          ne: [maxLng, maxLat],
+          sw: [minLng, minLat],
+        });
+
+        // Fetch driving directions from Mapbox
+        const url = `https://api.mapbox.com/directions/v5/mapbox/driving/${provCoords[0]},${provCoords[1]};${custCoords[0]},${custCoords[1]}?geometries=geojson&access_token=${MAPBOX_TOKEN}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        
+        if (json.routes && json.routes.length > 0) {
+          setRouteGeoJSON(json.routes[0].geometry);
+        }
+      } catch (e) {
+        console.warn("Could not fetch route:", e);
+      }
+    })();
+    return () => { mounted = false; };
+  }, [booking]);
+
+  useEffect(() => { loadBooking(); }, [loadBooking]);
 
   // ── Show toast helper ─────────────────────────────────────────────────────
   const showToast = useCallback((msg) => {
@@ -211,13 +267,13 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
     try {
       await api.post(confirmConfig.path);
       showToast(`✅ ${confirmConfig.label}`);
-      await load();
+      await loadBooking();
     } catch (e) {
       Alert.alert('Error', e?.response?.data?.error || 'Action failed. Try again.');
     } finally {
       setActing(false);
     }
-  }, [confirmConfig, load, showToast]);
+  }, [confirmConfig, loadBooking, showToast]);
 
   // ── Render states ─────────────────────────────────────────────────────────
   if (loading) {
@@ -303,6 +359,102 @@ export default function ProviderBookingDetailScreen({ route, navigation }) {
             <InfoRow icon="📱" label="Phone" value={booking.userId.phone} />
           )}
         </SectionCard>
+
+        {/* ── Service Location (Only visible after acceptance) ── */}
+        {st !== 'Pending' && booking.serviceLocation && (
+          <SectionCard title="Service Location">
+            {booking.serviceLocation.coordinates && booking.serviceLocation.coordinates.length === 2 && (
+              <View style={styles.mapPreviewContainer}>
+                <Mapbox.MapView
+                  style={styles.mapPreview}
+                  scrollEnabled={false}
+                  zoomEnabled={false}
+                  pitchEnabled={false}
+                  rotateEnabled={false}
+                  logoEnabled={false}
+                  attributionEnabled={false}
+                >
+                  <Mapbox.Camera
+                    defaultSettings={{
+                      centerCoordinate: booking.serviceLocation.coordinates,
+                      zoomLevel: 14,
+                    }}
+                    bounds={mapBounds ? {
+                      ne: mapBounds.ne,
+                      sw: mapBounds.sw,
+                      paddingLeft: 40, paddingRight: 40, paddingTop: 40, paddingBottom: 40
+                    } : undefined}
+                    animationDuration={1500}
+                  />
+
+                  {providerLoc && (
+                    <Mapbox.PointAnnotation id="provider-loc" coordinate={providerLoc}>
+                      <View style={styles.provDot}>
+                        <View style={styles.provDotInner} />
+                      </View>
+                    </Mapbox.PointAnnotation>
+                  )}
+
+                  {routeGeoJSON && (
+                    <Mapbox.ShapeSource id="routeSource" shape={routeGeoJSON}>
+                      <Mapbox.LineLayer
+                        id="routeFill"
+                        style={{
+                          lineColor: '#0d9488',
+                          lineWidth: 5,
+                          lineCap: 'round',
+                          lineJoin: 'round',
+                        }}
+                      />
+                    </Mapbox.ShapeSource>
+                  )}
+
+                  <Mapbox.PointAnnotation
+                    id="customer-loc"
+                    coordinate={booking.serviceLocation.coordinates}
+                  >
+                    <View style={styles.minimapPin}>
+                      <Text style={styles.minimapPinIcon}>📍</Text>
+                    </View>
+                  </Mapbox.PointAnnotation>
+                </Mapbox.MapView>
+              </View>
+            )}
+
+            <View style={styles.addressDisplayRow}>
+              <Text style={styles.addressDisplayIcon}>📍</Text>
+              <Text style={styles.addressDisplayText}>
+                {booking.serviceLocation.address || 'Location provided'}
+              </Text>
+            </View>
+
+            {(booking.serviceLocation.coordinates?.length === 2 || booking.serviceLocation.address) && (
+              <TouchableOpacity
+                style={styles.mapBtn}
+                onPress={() => {
+                  let url = '';
+                  if (booking.serviceLocation.coordinates && booking.serviceLocation.coordinates.length === 2) {
+                    const [lng, lat] = booking.serviceLocation.coordinates;
+                    url = `https://www.google.com/maps/dir/?api=1&destination=${lat},${lng}`;
+                  } else if (booking.serviceLocation.address) {
+                    const encodedQuery = encodeURIComponent(booking.serviceLocation.address);
+                    url = `https://www.google.com/maps/search/?api=1&query=${encodedQuery}`;
+                  }
+                  
+                  if (url) {
+                    Linking.openURL(url).catch(() => Alert.alert('Error', 'Could not open maps app.'));
+                  }
+                }}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.mapBtnIcon}>🧭</Text>
+                <Text style={styles.mapBtnText}>
+                  {booking.serviceLocation.coordinates?.length === 2 ? "Get Directions" : "Search in Maps"}
+                </Text>
+              </TouchableOpacity>
+            )}
+          </SectionCard>
+        )}
 
         {/* ── Payment Info ── */}
         {(st === 'Paid' || st === 'Completed') && (
@@ -579,4 +731,40 @@ const styles = StyleSheet.create({
   },
   rejectedIcon: { fontSize: 16, color: '#EF4444' },
   rejectedText: { fontSize: 14, color: '#B91C1C', fontWeight: '600', flex: 1 },
+
+  // Map & Location
+  mapPreviewContainer: {
+    height: 140,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 12,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  mapPreview: { flex: 1 },
+  minimapPin: { alignItems: 'center', justifyContent: 'center', paddingBottom: 24 },
+  minimapPinIcon: { fontSize: 28, textShadowColor: 'rgba(0,0,0,0.3)', textShadowOffset: {width: 0, height: 2}, textShadowRadius: 4 },
+  
+  provDot: {
+    width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(13, 148, 136, 0.3)',
+    justifyContent: 'center', alignItems: 'center',
+  },
+  provDotInner: {
+    width: 14, height: 14, borderRadius: 7, backgroundColor: '#0d9488',
+    borderWidth: 2, borderColor: '#FFFFFF',
+  },
+
+  addressDisplayRow: {
+    flexDirection: 'row', alignItems: 'center', backgroundColor: '#F8FAFC',
+    padding: 14, borderRadius: 12, borderWidth: 1, borderColor: '#F1F5F9',
+    marginBottom: 12, gap: 10,
+  },
+  addressDisplayIcon: { fontSize: 16 },
+  addressDisplayText: { fontSize: 14, color: '#334155', fontWeight: '600', flex: 1 },
+  mapBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#0d9488', borderRadius: 12, paddingVertical: 14,
+  },
+  mapBtnIcon: { fontSize: 16, marginRight: 8 },
+  mapBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
 });

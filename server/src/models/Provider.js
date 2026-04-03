@@ -15,6 +15,8 @@ const providerSchema = new mongoose.Schema(
     available: { type: Boolean, default: true, index: true },
     // MVP: simple text-based location match (no geo indexing).
     locationText: { type: String, required: true, trim: true, index: true },
+    // Optional: GPS coordinates from map picker [longitude, latitude].
+    locationCoordinates: { type: [Number], default: [] },
     // Optional: list of available times. Discovery can ignore/approximate for MVP.
     availableSlots: { type: [Date], default: [] },
   },

@@ -20,6 +20,12 @@ const bookingSchema = new mongoose.Schema(
       signature: { type: String, default: '' },
     },
 
+    // Customer's chosen service location (from map picker).
+    serviceLocation: {
+      coordinates: { type: [Number], default: [] }, // [longitude, latitude]
+      address: { type: String, default: '' },
+    },
+
     // Timeline used for the customer UI.
     timeline: [
       {

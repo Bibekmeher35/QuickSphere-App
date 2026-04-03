@@ -27,6 +27,22 @@
     "web": {
       "favicon": "./assets/favicon.png",
       "bundler": "metro"
+    },
+    "plugins": [
+      "@rnmapbox/maps",
+      [
+        "expo-location",
+        {
+          "locationAlwaysAndWhenInUsePermission": "Allow QuickSphere Provider to use your location to find nearby jobs.",
+          "locationAlwaysPermission": "Allow QuickSphere Provider to use your location to find nearby jobs."
+        }
+      ]
+    ],
+    "extra": {
+      "MAPBOX_TOKEN": "${MAPBOX_TOKEN}",
+      "eas": {
+        "projectId": "952d716e-d83c-40ee-8037-948b284389ea"
+      }
     }
   }
 }

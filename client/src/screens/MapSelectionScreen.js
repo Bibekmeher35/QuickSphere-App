@@ -11,6 +11,7 @@ import {
 import * as Location from "expo-location";
 import Mapbox from "@rnmapbox/maps";
 import { useNavigation, useRoute } from "@react-navigation/native";
+
 import { api } from "../api/api";
 
 const MAPBOX_TOKEN =

@@ -7,7 +7,7 @@ async function createBooking(req, res) {
     const userId = req.user?.sub;
     if (!userId) return res.status(401).json({ error: 'Unauthorized' });
 
-    const { serviceId, providerId, scheduledAt } = req.body || {};
+    const { serviceId, providerId, scheduledAt, serviceLocation } = req.body || {};
     if (!serviceId || !providerId || !scheduledAt) {
       return res.status(400).json({ error: 'serviceId, providerId, scheduledAt are required' });
     }
@@ -31,6 +31,17 @@ async function createBooking(req, res) {
 
     const price = service.basePrice;
 
+    // Build service location data (from client text input or map picker)
+    const locData = {};
+    if (serviceLocation) {
+      if (serviceLocation.address) {
+        locData.address = serviceLocation.address;
+      }
+      if (serviceLocation.coordinates && Array.isArray(serviceLocation.coordinates) && serviceLocation.coordinates.length === 2) {
+        locData.coordinates = serviceLocation.coordinates;
+      }
+    }
+
     const booking = await Booking.create({
       userId,
       providerId,
@@ -38,6 +49,7 @@ async function createBooking(req, res) {
       scheduledAt: scheduledDate,
       price,
       status: 'Pending',
+      serviceLocation: locData,
       timeline: [{ status: 'Pending', at: new Date() }],
     });
 

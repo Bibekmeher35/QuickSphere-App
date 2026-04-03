@@ -42,7 +42,7 @@ function RatingStars({ avg, count }) {
 
 // ─── Main Screen ──────────────────────────────────────────────────────────────
 export default function ProviderListScreen({ route, navigation }) {
-  const { serviceId, locationText = '', scheduledAt } = route.params || {};
+  const { serviceId, locationText = '', scheduledAt, coordinates } = route.params || {};
 
   const [allProviders, setAllProviders] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -78,18 +78,25 @@ export default function ProviderListScreen({ route, navigation }) {
   const onSelectProvider = useCallback(async (providerId) => {
     try {
       setBooking(true);
-      const resp = await api.post('/api/bookings', {
+      const body = {
         serviceId,
         providerId,
         scheduledAt,
-      });
+        serviceLocation: { address: locationText },
+      };
+      
+      // Merge exact coordinates if the user explicitly picked via the map tool
+      if (coordinates && Array.isArray(coordinates) && coordinates.length === 2) {
+        body.serviceLocation.coordinates = coordinates;
+      }
+      const resp = await api.post('/api/bookings', body);
       navigation.navigate('BookingDetail', { bookingId: resp.data.booking._id });
     } catch (e) {
       Alert.alert('Booking failed', e?.response?.data?.error || 'Please try again');
     } finally {
       setBooking(false);
     }
-  }, [serviceId, scheduledAt, navigation]);
+  }, [serviceId, scheduledAt, coordinates, locationText, navigation]);
 
   // Extract unique skills for filter chips
   const uniqueSkills = useMemo(() => {

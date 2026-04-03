@@ -1,8 +1,10 @@
 import React, { useCallback, useState } from 'react';
 import {
   Alert, Modal, Platform, Pressable, RefreshControl, ScrollView,
-  StyleSheet, Switch, Text, TextInput, TouchableOpacity, View,
+  StyleSheet, Switch, Text, TextInput, TouchableOpacity, View, Image
 } from 'react-native';
+import { useNavigation, useRoute } from '@react-navigation/native';
+import Mapbox from '@rnmapbox/maps';
 import { api } from '../api/api';
 import { useAuth } from '../context/AuthContext';
 
@@ -107,12 +109,27 @@ const modal = StyleSheet.create({
 
 export default function ProfileScreen() {
   const { user, logout } = useAuth();
+  const navigation = useNavigation();
+  const route = useRoute();
   const [profile, setProfile] = useState(null);
   const [loading, setLoading] = useState(true);
   const [toggling, setToggling] = useState(false);
   const [showLogoutModal, setShowLogoutModal] = useState(false);
   const [showEditModal, setShowEditModal] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+
+  // Handle returning from ProviderMapPickerScreen
+  React.useEffect(() => {
+    if (route.params?.selectedCoords && route.params?.selectedAddress) {
+      handleSaveProfile(
+        route.params.selectedAddress,
+        profile?.skills?.join(', ') || '',
+        route.params.selectedCoords
+      );
+      // Clear params so it doesn't re-trigger on subsequent renders
+      navigation.setParams({ selectedCoords: null, selectedAddress: null });
+    }
+  }, [route.params?.selectedCoords, route.params?.selectedAddress]);
 
   const load = useCallback(async () => {
     try {
@@ -173,14 +190,18 @@ export default function ProfileScreen() {
     }
   }
 
-  async function handleSaveProfile(loc, sks) {
+  async function handleSaveProfile(loc, sks, coords = null) {
     if (!loc.trim()) return Alert.alert('Error', 'Location cannot be empty');
     try {
       setSavingProfile(true);
-      const res = await api.patch('/api/provider/profile', {
+      const payload = {
         locationText: loc,
         skills: sks
-      });
+      };
+      if (coords) {
+        payload.locationCoordinates = coords;
+      }
+      const res = await api.patch('/api/provider/profile', payload);
       setProfile(res.data.provider);
       setShowEditModal(false);
     } catch (e) {
@@ -254,10 +275,54 @@ export default function ProfileScreen() {
         )}
 
         {/* Service area */}
-        {profile?.locationText && (
+        {profile && (
           <View style={s.card}>
             <Text style={s.cardTitle}>Service Area</Text>
-            <Text style={s.cardVal}>📍 {profile.locationText}</Text>
+            
+            {profile.locationCoordinates && profile.locationCoordinates.length === 2 ? (
+              <View style={s.mapPreviewContainer}>
+                <Mapbox.MapView
+                  style={s.mapPreview}
+                  scrollEnabled={false}
+                  zoomEnabled={false}
+                  pitchEnabled={false}
+                  rotateEnabled={false}
+                  logoEnabled={false}
+                  attributionEnabled={false}
+                >
+                  <Mapbox.Camera
+                    defaultSettings={{
+                      centerCoordinate: profile.locationCoordinates,
+                      zoomLevel: 13,
+                    }}
+                  />
+                  <Mapbox.PointAnnotation
+                    id="provider-loc"
+                    coordinate={profile.locationCoordinates}
+                  >
+                    <View style={s.minimapPin}>
+                      <Text style={s.minimapPinIcon}>📍</Text>
+                    </View>
+                  </Mapbox.PointAnnotation>
+                </Mapbox.MapView>
+              </View>
+            ) : null}
+
+            {profile.locationText && (
+              <Text style={s.cardVal}>📍 {profile.locationText}</Text>
+            )}
+
+            <TouchableOpacity 
+              style={s.mapBtn} 
+              onPress={() => navigation.navigate('ProviderMapPicker', {
+                initialCoords: profile.locationCoordinates?.length === 2 ? profile.locationCoordinates : null,
+                initialText: profile.locationText
+              })}
+              activeOpacity={0.8}
+            >
+              <Text style={s.mapBtnIcon}>🗺️</Text>
+              <Text style={s.mapBtnText}>Set Location on Map</Text>
+            </TouchableOpacity>
           </View>
         )}
 
@@ -359,6 +424,27 @@ const s = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20,
   },
   skillText: { fontSize: 13, color: TEAL, fontWeight: '700', textTransform: 'capitalize' },
+
+  // Map & Location
+  mapPreviewContainer: {
+    height: 120,
+    borderRadius: 10,
+    overflow: 'hidden',
+    marginTop: 8,
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
+  },
+  mapPreview: { flex: 1 },
+  minimapPin: { alignItems: 'center', justifyContent: 'center' },
+  minimapPinIcon: { fontSize: 24, textShadowColor: '#000', textShadowRadius: 2 },
+  mapBtn: {
+    flexDirection: 'row', alignItems: 'center', justifyContent: 'center',
+    backgroundColor: '#F8FAFC', borderRadius: 10,
+    paddingVertical: 12, marginTop: 10,
+    borderWidth: 1.5, borderColor: '#E2E8F0',
+  },
+  mapBtnIcon: { fontSize: 16, marginRight: 8 },
+  mapBtnText: { color: '#0F172A', fontSize: 14, fontWeight: '800' },
 
   // Stats
   statsRow:    { flexDirection: 'row', justifyContent: 'space-around', alignItems: 'center', paddingVertical: 4 },

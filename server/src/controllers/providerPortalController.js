@@ -42,7 +42,7 @@ async function updateProfile(req, res) {
   const provider = await getProviderForUser(userId);
   if (!provider) return res.status(404).json({ error: 'Provider profile not found' });
 
-  const { locationText, skills } = req.body;
+  const { locationText, skills, locationCoordinates } = req.body;
   if (typeof locationText !== 'undefined') {
     if (typeof locationText !== 'string' || !locationText.trim()) {
       return res.status(400).json({ error: 'Location text must be a valid string' });
@@ -58,6 +58,11 @@ async function updateProfile(req, res) {
       parsedSkills = skills.split(',').map((s) => s.trim()).filter(Boolean);
     }
     provider.skills = parsedSkills;
+  }
+
+  // Accept GPS coordinates from map picker
+  if (Array.isArray(locationCoordinates) && locationCoordinates.length === 2) {
+    provider.locationCoordinates = locationCoordinates;
   }
 
   await provider.save();

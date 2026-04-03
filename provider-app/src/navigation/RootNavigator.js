@@ -10,6 +10,7 @@ import ProviderBookingsScreen from '../screens/ProviderBookingsScreen';
 import ProviderBookingDetailScreen from '../screens/ProviderBookingDetailScreen';
 import EarningsScreen from '../screens/EarningsScreen';
 import ProfileScreen from '../screens/ProfileScreen';
+import ProviderMapPickerScreen from '../screens/ProviderMapPickerScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -40,6 +41,7 @@ export default function RootNavigator() {
           <Stack.Screen name="ProviderBookingDetail" component={wrap(ProviderBookingDetailScreen, 'Job details')} />
           <Stack.Screen name="Earnings" component={wrap(EarningsScreen, 'Earnings overview')} />
           <Stack.Screen name="Profile" component={wrap(ProfileScreen, 'My profile')} />
+          <Stack.Screen name="ProviderMapPicker" component={ProviderMapPickerScreen} />
         </>
       )}
     </Stack.Navigator>

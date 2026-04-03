@@ -14,14 +14,20 @@ export function AuthProvider({ children }) {
 
   const loadSession = useCallback(async () => {
     try {
+      console.log('📱 Loading provider session...');
       const stored = await AsyncStorage.getItem(TOKEN_KEY);
       if (stored) {
+        console.log('✅ Token found, validating...');
         setAuthToken(stored);
         setToken(stored);
         const meResp = await api.get('/api/auth/me');
         setUser(meResp.data.user);
+        console.log('✅ Provider session loaded:', meResp.data.user.name);
+      } else {
+        console.log('ℹ️ No stored token found');
       }
     } catch (e) {
+      console.log('⚠️ Session load failed:', e.message);
       await AsyncStorage.removeItem(TOKEN_KEY);
       setAuthToken(null);
       setToken(null);
