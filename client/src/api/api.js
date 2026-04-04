@@ -2,20 +2,11 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 
 // ─── API URL Configuration ───────────────────────────────────────────────────
-const PHYSICAL_DEVICE_URL = 'http://172.29.18.94:5001';
-
-const getApiUrl = () => {
-  if (__DEV__) {
-    return PHYSICAL_DEVICE_URL;
-  }
-  return 'https://quicksphere-api.onrender.com';
-};
-
-const API_BASE_URL = getApiUrl();
+const API_BASE_URL = 'https://quicksphere-api.onrender.com';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15000,
+  timeout: 60000,
 });
 
 // ─── Request/Response Interceptors for Debugging ─────────────────────────────
