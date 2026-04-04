@@ -56,10 +56,8 @@ async function register(req, res) {
       isVerified: false,
     });
 
-    // Send email without waiting
-    sendOtpEmail(user.email, otp).catch(err => 
-      console.error('Failed to send OTP email:', err)
-    );
+    // Send email (blocking to ensure delivery status)
+    await sendOtpEmail(user.email, otp);
 
     return res.status(201).json({ 
       status: 'VERIFICATION_REQUIRED', 
@@ -121,10 +119,8 @@ async function registerProvider(req, res) {
       approved: false,
     });
 
-    // Send email without waiting
-    sendOtpEmail(user.email, otp).catch(err => 
-      console.error('Failed to send OTP email:', err)
-    );
+    // Send email (blocking to ensure delivery status)
+    await sendOtpEmail(user.email, otp);
 
     return res.status(201).json({ 
       status: 'VERIFICATION_REQUIRED', 
@@ -163,10 +159,8 @@ async function login(req, res) {
       user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
       await user.save();
       
-      // Send email without waiting
-      sendOtpEmail(user.email, otp).catch(err => 
-        console.error('Failed to send OTP email:', err)
-      );
+      // Send email (blocking to ensure delivery status)
+      await sendOtpEmail(user.email, otp);
 
       return res.status(403).json({ 
         status: 'VERIFICATION_REQUIRED', 
@@ -217,10 +211,8 @@ async function resendOtp(req, res) {
     user.otpExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
     
-    // Send email without waiting
-    sendOtpEmail(user.email, otp).catch(err => 
-      console.error('Failed to send OTP email:', err)
-    );
+    // Send email (blocking to ensure delivery status)
+    await sendOtpEmail(user.email, otp);
 
     return res.json({ message: 'New OTP sent to your email' });
   } catch (err) {
@@ -239,10 +231,8 @@ async function forgotPassword(req, res) {
     user.resetPasswordOTPExpiry = new Date(Date.now() + 10 * 60 * 1000);
     await user.save();
 
-    // Send email without waiting
-    sendResetOtpEmail(user.email, otp).catch(err => 
-      console.error('Failed to send reset OTP email:', err)
-    );
+    // Send email (blocking to ensure delivery status)
+    await sendResetOtpEmail(user.email, otp);
     
     return res.json({ message: 'Password reset OTP sent to your email' });
   } catch (err) {

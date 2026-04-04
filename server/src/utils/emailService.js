@@ -2,16 +2,23 @@ const nodemailer = require('nodemailer');
 
 const transporter = nodemailer.createTransport({
   host: process.env.EMAIL_HOST || 'smtp.ethereal.email',
-  port: process.env.EMAIL_PORT || 587,
+  port: parseInt(process.env.EMAIL_PORT) || 587,
+  secure: process.env.EMAIL_PORT == 465, // true for 465, false for other ports (like 587 which uses STARTTLS)
   auth: {
     user: process.env.EMAIL_USER || 'ethereal_user',
     pass: process.env.EMAIL_PASS || 'ethereal_pass',
   },
+  // Add some timeout to avoid hanging
+  connectionTimeout: 10000, 
+  greetingTimeout: 10000,
+  socketTimeout: 10000,
 });
 
 const sendEmail = async ({ to, subject, html }) => {
   const mailOptions = {
-    from: `"QuickSphere" <${process.env.EMAIL_FROM || 'noreply@quicksphere.app'}>`,
+    // If EMAIL_FROM is already formatted as "Name <email@example.com>", use it directly.
+    // Otherwise, construct it using EMAIL_USER or a default.
+    from: process.env.EMAIL_FROM || `"QuickSphere" <${process.env.EMAIL_USER || 'noreply@quicksphere.app'}>`,
     to,
     subject,
     html,
@@ -19,14 +26,23 @@ const sendEmail = async ({ to, subject, html }) => {
 
   try {
     const info = await transporter.sendMail(mailOptions);
-    console.log('Message sent: %s', info.messageId);
-    if (process.env.NODE_ENV !== 'production') {
-       console.log('Preview URL: %s', nodemailer.getTestMessageUrl(info));
+    console.log('✅ Email sent successfully. Message ID: %s', info.messageId);
+    
+    if (process.env.NODE_ENV !== 'production' && info.messageId.includes('ethereal')) {
+       console.log('🔗 Preview URL: %s', nodemailer.getTestMessageUrl(info));
     }
     return info;
   } catch (error) {
-    console.error('Email send error:', error);
-    throw new Error('Failed to send email');
+    console.error('❌ Email sending failed!');
+    console.error('Error Details:', {
+      message: error.message,
+      code: error.code,
+      command: error.command,
+      response: error.response,
+      address: error.address,
+      port: error.port
+    });
+    throw new Error(`Failed to send email: ${error.message}`);
   }
 };
 
