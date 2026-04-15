@@ -2,7 +2,7 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 
 // ─── API URL Configuration ───────────────────────────────────────────────────
-const PHYSICAL_DEVICE_URL = 'http://172.29.18.94:5001';
+const PHYSICAL_DEVICE_URL = 'http://10.220.192.110:5001';
 
 const getApiUrl = () => {
   if (__DEV__) {

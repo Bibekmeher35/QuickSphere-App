@@ -2,7 +2,7 @@ import axios from 'axios';
 import { Platform } from 'react-native';
 
 // ─── API URL Configuration ───────────────────────────────────────────────────
-const API_BASE_URL = 'https://quicksphere-api.onrender.com';
+const API_BASE_URL = 'http://10.220.192.110:5001';
 
 export const api = axios.create({
   baseURL: API_BASE_URL,

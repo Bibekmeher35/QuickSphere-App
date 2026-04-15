@@ -184,7 +184,7 @@ export default function App() {
       );
     } else if (type === "provider") {
       window.open(
-        "https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9",
+        "https://expo.dev/accounts/bibek35/projects/quicksphere-provider/builds/1e41e1ec-c4c5-4a54-b684-8d46ad8ecdcc",
         "_blank",
       );
     } else {
