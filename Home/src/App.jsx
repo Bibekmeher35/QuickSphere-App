@@ -179,7 +179,7 @@ export default function App() {
   const handleDownload = (type) => {
     if (type === "client") {
       window.open(
-        "https://expo.dev/accounts/bibek35/projects/quicksphere/builds/ebae95a3-8ea2-40e6-bf0f-31058e0ed0f9",
+        "https://expo.dev/accounts/bibek35/projects/quicksphere/builds/62a9f6fa-fec0-40ac-86b5-460a82e18d22",
         "_blank",
       );
     } else if (type === "provider") {
